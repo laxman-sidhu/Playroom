@@ -11,21 +11,21 @@
 // ─────────────────────────────────────────────────────────────
 export const CONFIG = {
   firebase: {
-    apiKey: "YOUR_API_KEY",
-    authDomain: "YOUR_PROJECT.firebaseapp.com",
-    databaseURL: "YOUR_DATABASE_URL",
-    projectId: "YOUR_PROJECT_ID",
-    appId: "YOUR_APP_ID"
+    apiKey: "AIzaSyCw3x5PvQ-K0XiD1s9nJcMhfzlS8MfwHFU",
+    authDomain: "games-fd5b8.firebaseapp.com",
+    databaseURL: "https://games-fd5b8-default-rtdb.asia-southeast1.firebasedatabase.app/",
+    projectId: "games-fd5b8",
+    appId: "1:475064457609:web:26587a1baa56bdec952958"
   },
 
   cloudinary: {
-    cloudName: "YOUR_CLOUD_NAME",
-    uploadPreset: "YOUR_UNSIGNED_PRESET",
-    rootFolder: "Playroom"          // photos go to Playroom/rooms/<ROOM>/...
+    cloudName: "dadtqawh5",
+    uploadPreset: "playroom_avatars",
+    rootFolder: "Playroom Games"          // photos go to Playroom/rooms/<ROOM>/...
   },
 
   appsScript: {
-    cleanupEndpoint: "YOUR_APPS_SCRIPT_WEB_APP_URL"
+    cleanupEndpoint: "https://script.google.com/macros/s/AKfycbwCHQ1ayb9oQFH-8DC4LEYKJtFgZkwBBATZynaZ6eowf466ywdtcztNFVpEIhHtPqCtlA/exec"
   },
 
   // Google Sheets → File → Share → Publish to web → (tab) → CSV
