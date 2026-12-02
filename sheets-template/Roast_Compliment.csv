@@ -1,0 +1,25 @@
+ID,Prompt,Type,Category,Active
+RC001,"If {player} were a kitchen appliance, which one would they be and why?",Roast,Playful,TRUE
+RC002,What would {player}'s autobiography be called?,Roast,Creative,TRUE
+RC003,Describe {player}'s cooking skills as a restaurant review.,Roast,Playful,TRUE
+RC004,"What is {player} most likely to be late for, and what's the excuse?",Roast,Playful,TRUE
+RC005,"If {player} came with a warning label, what would it say?",Roast,Creative,TRUE
+RC006,Describe {player}'s texting style in one sentence.,Roast,Playful,TRUE
+RC007,What would {player}'s superpower be — and why is it useless?,Roast,Creative,TRUE
+RC008,"If {player} were a phone notification, what would it say?",Roast,Creative,TRUE
+RC009,What's {player}'s secret villain origin story?,Roast,Creative,TRUE
+RC010,Describe {player}'s dance moves to someone who has never seen them.,Roast,Playful,TRUE
+RC011,Which reality show would {player} get eliminated from first?,Roast,Playful,TRUE
+RC012,"If {player} were a weather forecast, what would it be?",Roast,Creative,TRUE
+RC013,What's something {player} does that makes everyone feel welcome?,Compliment,Wholesome,TRUE
+RC014,What's {player}'s most underrated talent?,Compliment,Wholesome,TRUE
+RC015,"If {player} were a song, which one would they be and why?",Compliment,Creative,TRUE
+RC016,Describe a moment when {player} made your day better.,Compliment,Wholesome,TRUE
+RC017,What award would {player} definitely win?,Compliment,Creative,TRUE
+RC018,What's the best advice {player} has ever given?,Compliment,Wholesome,TRUE
+RC019,Describe {player} in three positive words.,Compliment,Wholesome,TRUE
+RC020,What makes {player} a great friend?,Compliment,Wholesome,TRUE
+RC021,What's something {player} is secretly amazing at?,Compliment,Wholesome,TRUE
+RC022,"If {player} were a superhero, what would their good deed of the day be?",Compliment,Creative,TRUE
+RC023,What would {player}'s fan club be called?,Compliment,Creative,TRUE
+RC024,What's {player}'s best quality that they don't give themselves credit for?,Compliment,Wholesome,TRUE

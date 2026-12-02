@@ -1,0 +1,21 @@
+ID,Answer,Clue 1,Clue 2,Clue 3,Category,Difficulty,Active
+MC001,Titanic,"A poor artist wins a ticket in a card game.","A romance crosses class lines on a luxury voyage.","The ship meets an iceberg.",Hollywood,Easy,TRUE
+MC002,Inception,"A thief steals secrets from an unusual place.","His team must plant an idea instead of stealing one.","A spinning top might decide what is real.",Hollywood,Medium,TRUE
+MC003,Jurassic Park,"Scientists bring back creatures from millions of years ago.","An island theme park is about to open.","The fences fail and the visitors become prey.",Hollywood,Easy,TRUE
+MC004,The Lion King,"A young prince blames himself for a family tragedy.","He grows up carefree with a meerkat and a warthog.","He must return to claim Pride Rock.",Animated,Easy,TRUE
+MC005,Toy Story,"A cowboy fears being replaced as the favourite.","The newcomer believes he is a real space hero.","Both get lost far from their kid's room.",Animated,Easy,TRUE
+MC006,Up,"A widower keeps a promise to his late wife.","He makes his whole house fly.","A young scout ends up on the trip by accident.",Animated,Easy,TRUE
+MC007,Frozen,"A princess hides powers she can't control.","Her sister sets off to bring her home.","A kingdom is stuck in an endless winter.",Animated,Easy,TRUE
+MC008,The Dark Knight,"A city's protector faces a chaotic criminal.","A district attorney becomes a key piece in a deadly game.","The hero chooses to be hunted to keep hope alive.",Hollywood,Medium,TRUE
+MC009,Interstellar,"Earth's crops are failing.","A pilot leaves his children for a space mission.","Time runs differently near a black hole.",Hollywood,Medium,TRUE
+MC010,Coco,"A boy dreams of music but his family forbids it.","He crosses into the Land of the Dead.","Remembering ancestors keeps them alive.",Animated,Medium,TRUE
+MC011,Finding Nemo,"A nervous father crosses the ocean.","His son is taken by a diver.","A very forgetful friend helps along the way.",Animated,Easy,TRUE
+MC012,Sholay,"A retired police officer hires two small-time crooks.","A village lives in fear of a dacoit.","Friendship and a famous coin toss.",Bollywood,Medium,TRUE
+MC013,3 Idiots,"Two friends search for a classmate who vanished.","Their old campus valued marks over learning.","The missing friend's real identity is a surprise.",Bollywood,Easy,TRUE
+MC014,Dangal,"A former wrestler dreams of a gold medal for India.","He trains his daughters while the village laughs.","The girls compete on the international stage.",Bollywood,Easy,TRUE
+MC015,Lagaan,"Villagers face a harsh tax during a drought.","A British officer offers a deal settled by a sport.","They must learn cricket to win.",Bollywood,Medium,TRUE
+MC016,Taare Zameen Par,"A boy struggles at school and is sent to boarding school.","A new art teacher notices something others missed.","The story is about dyslexia.",Bollywood,Medium,TRUE
+MC017,Queen,"A bride is left just before her wedding.","She goes on the honeymoon trip alone.","Paris and Amsterdam change her life.",Bollywood,Medium,TRUE
+MC018,Baahubali,"A young man climbs a giant waterfall.","He discovers his royal past.","A loyal warrior holds a dark secret.",South Indian,Easy,TRUE
+MC019,RRR,"Two revolutionaries meet without knowing each other's mission.","A friendship forms in 1920s India.","A dance-off at a British party becomes legendary.",South Indian,Easy,TRUE
+MC020,Drishyam,"A cable TV operator loves watching films.","His family gets caught up in a crime.","He uses movie knowledge to build an alibi.",South Indian,Medium,TRUE
