@@ -135,11 +135,11 @@ export async function copyText(text) {
 export function friendlyError(e) {
   const m = `${e?.code || ''} ${e?.message || e || ''}`;
   if (/admin-restricted|operation-not-allowed/i.test(m))
-    return 'Anonymous sign-in is not enabled for this site yet (Firebase → Authentication → Anonymous).';
+    return "Sign-in isn't available on this site right now. Please try again later.";
   if (/permission[_ -]?denied/i.test(m))
     return 'The server refused that action. You may not have permission, or the room has changed.';
   if (/quota|resource[_ -]exhausted|too[_ -]many|exceeded/i.test(m))
-    return 'A free-tier limit seems to be reached. Multiplayer will work again when the free quota resets — no upgrade needed.';
+    return 'Playroom is very busy right now. Please try again in a little while.';
   if (/network|offline|failed to fetch|unavailable|timeout|load failed/i.test(m))
     return 'Connection problem. Check your internet and try again.';
   return (e && e.message) || 'Something went wrong. Please try again.';

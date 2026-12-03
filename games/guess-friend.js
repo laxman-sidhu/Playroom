@@ -1,14 +1,10 @@
-// Guess the Friend — everyone secretly answers prompts, then guesses who wrote each answer.
+// Guess the Friend... everyone secretly answers prompts, then guesses who wrote each answer.
 // Answers are private guesses (host-readable only) and move to hostOnly once the game starts.
 import { esc, pick, randInt, shuffle } from '../js/utils.js';
 import { avatarHTML } from '../js/ui.js';
 import { db } from '../js/database.js';
 
-const BOT_FACTS = [
-  'I once fell asleep at a wedding', 'I can recite a whole movie from memory', 'I am scared of pigeons',
-  'I put ketchup on noodles', 'I have never seen snow', 'I cried at an animated movie last month',
-  'I collect hotel soaps', 'I can wiggle my ears'
-];
+
 const short = (t, n = 40) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
 
 export default {
@@ -24,7 +20,7 @@ export default {
   accent: '#14b8a6',
   featured: false,
   rules: [
-    'First, everyone answers a few prompts in secret. Keep it fun — nothing too private.',
+    'First, everyone answers a few prompts in secret. Keep it fun... nothing too private.',
     'Each round shows one anonymous answer. Vote for the friend you think wrote it.',
     'Guess right: +2 points. Wrote the answer? +1 for every friend you fooled.',
     'The game ends when the rounds or the answers run out.'
@@ -58,7 +54,7 @@ export default {
           <h2>Tell us something about you 🤫</h2>
           <p class="muted">Your answers stay hidden. Later, everyone guesses which friend wrote each one.</p>
           ${prompts.map((p, i) => `<label class="field"><span>${esc(p)}</span>
-            <textarea name="f${i}" maxlength="120" rows="2" placeholder="Keep it fun — nothing too private."></textarea></label>`).join('')}
+            <textarea name="f${i}" maxlength="120" rows="2" placeholder="Keep it fun... nothing too private."></textarea></label>`).join('')}
           <p class="form-error" data-err></p>
           <button class="btn btn-primary btn-block">Lock in my answers</button>
         </form>`;
@@ -74,12 +70,6 @@ export default {
         f.querySelector('button').disabled = true;
         ctx.guess(v);
       });
-    },
-    bot(ctx) {
-      const n = (ctx.data.prompts || []).length || 1;
-      const v = {};
-      for (let i = 0; i < n; i++) v[`f${i}`] = pick(BOT_FACTS);
-      return { guess: v, delay: 1500 + randInt(3000) };
     }
   },
 
@@ -108,7 +98,7 @@ export default {
         ${ctx.data.prompt ? `<span class="category-tag">${esc(ctx.data.prompt)}</span>` : ''}
         <h2 class="big-question">"${esc(ctx.data.text)}"</h2>
       </div>
-      <p class="muted center">${ctx.myVote ? 'Guess locked in — change it until the reveal.' : 'Who wrote this? (If it was you… act natural.)'}</p>
+      <p class="muted center">${ctx.myVote ? 'Guess locked in... change it until the reveal.' : 'Who wrote this? (If it was you… act natural.)'}</p>
       ${ctx.kit.playerVote(ctx)}`;
   },
 
@@ -127,7 +117,7 @@ export default {
       result: { owner, rows, total, correct, fooled, prompt: ctx.data.prompt, text: ctx.data.text },
       scores,
       voted: Object.fromEntries(rows.map(r => [r.id, r.count])),
-      history: { emoji: '🕵️', text: `"${short(ctx.data.text)}" — ${owner ? ctx.name(owner) : '?'}` }
+      history: { emoji: '🕵️', text: `"${short(ctx.data.text)}"... ${owner ? ctx.name(owner) : '?'}` }
     };
   },
 
@@ -144,10 +134,5 @@ export default {
         ? `${esc(ctx.kit.names(ctx, r.correct))} guessed it (+2).`
         : 'Nobody guessed it! 😱'}${r.fooled ? ` ${esc(ctx.name(r.owner))} fooled ${r.fooled} (+${r.fooled}).` : ''}</p>
       ${r.total ? ctx.kit.playerBars(ctx, r.rows, [r.owner]) : ''}`;
-  },
-
-  bot(ctx, id) {
-    const options = ctx.players.filter(p => p.id !== id);
-    return options.length ? { vote: pick(options).id } : null;
   }
 };

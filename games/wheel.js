@@ -1,4 +1,4 @@
-// Wheel of Bad Decisions — the host's browser picks the result once, stores it,
+// Wheel of Bad Decisions... the host's browser picks the result once, stores it,
 // and every player's wheel animates to that same stored result.
 import { esc, shuffle, splitList, randInt, weightedPick } from '../js/utils.js';
 
@@ -136,9 +136,5 @@ export default {
     g.style.transition = 'transform 4.2s cubic-bezier(.17,.67,.21,1)';
     g.style.transform = `rotate(${target}deg)`;
     setTimeout(() => { if (res && res.isConnected) res.classList.add('show'); }, 4300);
-  },
-
-  bot(ctx, id) {
-    return id === ctx.turn ? { vote: 'spin', delay: 1500 } : null;
   }
 };

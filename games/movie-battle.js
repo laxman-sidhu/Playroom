@@ -1,4 +1,4 @@
-// Daily Brain Battle: Movie Edition — emoji clues, progressive clues and rapid fire.
+// Daily Brain Battle: Movie Edition... emoji clues, progressive clues and rapid fire.
 // Answers live in rooms/<CODE>/hostOnly (host-readable only) until the reveal.
 import { esc, pick, randInt, splitList, answerMatches } from '../js/utils.js';
 import { avatarHTML } from '../js/ui.js';
@@ -118,7 +118,7 @@ export default {
       },
       scores,
       votesCast: 0,
-      history: { emoji: '🎬', text: `${h.title || '???'} — ${correct.length ? `${correct.length} got it` : 'nobody got it'}` }
+      history: { emoji: '🎬', text: `${h.title || '???'}... ${correct.length ? `${correct.length} got it` : 'nobody got it'}` }
     };
   },
 
@@ -140,12 +140,5 @@ export default {
           <span class="guess-text">${esc(g.v)}</span>
           <span class="guess-pts">${g.ok ? `+${g.pts}` : '✗'}</span>
         </li>`).join('')}</ul>` : '<p class="muted center">Nobody answered in time ⏰</p>'}`;
-  },
-
-  bot(ctx) {
-    const a = ctx.hostData?.answers?.[0];
-    if (!a) return null;
-    const wrong = ['Titanic', 'Sholay', 'Inception', 'Frozen', 'No idea', 'Avatar', 'Lagaan'];
-    return { guess: Math.random() < 0.55 ? a : pick(wrong), delay: 3000 + randInt(9000) };
   }
 };

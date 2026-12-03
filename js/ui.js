@@ -7,6 +7,7 @@ const PHOTO_URL = /^(https:\/\/res\.cloudinary\.com\/|data:image\/(jpeg|png|webp
 
 export function initUI() {
   applyTheme(lsGet('theme', 'light'));
+  document.addEventListener('pointerdown', unlockAudio, { once: true, passive: true });
 
   document.addEventListener('click', e => {
     if (e.target.closest('[data-theme-toggle]')) toggleTheme();
@@ -40,10 +41,7 @@ export function applyTheme(name) {
 export const toggleTheme = () =>
   applyTheme(document.documentElement.dataset.theme === 'midnight' ? 'light' : 'midnight');
 
-export function showDemoBadge(on = true) {
-  const b = $('#demo-badge');
-  if (b) b.hidden = !on;
-}
+
 
 // ── Messages ────────────────────────────────────────────────
 export function toast(message, type = 'info', ms = 3200) {
@@ -151,12 +149,21 @@ export function errorHTML(message, { title = "Hmm, that didn't work", retryLabel
 // endsAt is a server-time timestamp; nowFn should be db.now so every player sees the same clock.
 export function countdown(el, endsAt, nowFn, onDone) {
   let done = false;
+  let lastS = null;
   const tick = () => {
+    const first = lastS === null;
     const left = Math.max(0, endsAt - nowFn());
     const s = Math.ceil(left / 1000);
     el.textContent = s;
     el.classList.toggle('urgent', s <= 5);
-    if (left <= 0 && !done) { done = true; clearInterval(id); onDone?.(); }
+    if (!first && s !== lastS && s > 0 && s <= 5) tickSound();
+    lastS = s;
+    if (left <= 0 && !done) {
+      done = true;
+      clearInterval(id);
+      if (!first) timeUpSound();
+      onDone?.();
+    }
   };
   const id = setInterval(tick, 250);
   tick();
@@ -206,3 +213,42 @@ export function floatEmoji(emoji, label = '') {
   fx.append(s);
   setTimeout(() => s.remove(), 2600);
 }
+
+// ── Sound: short tones generated in the browser (no audio files) ──
+let audioCtx = null;
+let soundOn = lsGet('sound', 'on') !== 'off';
+
+export const soundEnabled = () => soundOn;
+
+export function setSound(on) {
+  soundOn = !!on;
+  lsSet('sound', soundOn ? 'on' : 'off');
+  if (soundOn) unlockAudio();
+}
+
+// Browsers only allow audio after the first tap or click.
+function unlockAudio() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = audioCtx || new AC();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch { /* audio not available */ }
+}
+
+function tone(freq, ms, vol) {
+  if (!soundOn || !audioCtx || audioCtx.state !== 'running') return;
+  const t = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(freq, t);
+  gain.gain.setValueAtTime(vol, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + ms / 1000);
+  osc.connect(gain).connect(audioCtx.destination);
+  osc.start(t);
+  osc.stop(t + ms / 1000 + 0.02);
+}
+
+export const tickSound = () => tone(1046, 70, 0.05);
+export const timeUpSound = () => { tone(660, 160, 0.08); setTimeout(() => tone(440, 260, 0.08), 170); };

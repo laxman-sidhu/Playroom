@@ -1,5 +1,5 @@
 // Room lifecycle: create / join / presence / host transfer / end + photo cleanup.
-// Works against Firebase RTDB or the local Demo store via database.js.
+// All room state lives in the realtime database (see database.js).
 //
 // Database layout (see database.rules.json):
 //   rooms/<CODE>/roomInfo        readable by any signed-in user who knows the code (needed to join)
@@ -7,9 +7,9 @@
 //   rooms/<CODE>/secret/<uid>    readable only by that player (private roles)
 //   rooms/<CODE>/hostOnly        readable only by the host (hidden answers)
 import { CONFIG, FEATURES } from './config.js';
-import { db, DEMO } from './database.js';
+import { db } from './database.js';
 import { ensureUser, getIdToken } from './auth.js';
-import { roomCode, isRoomCode, lsGet, lsSet, EMOJIS } from './utils.js';
+import { roomCode, isRoomCode, lsGet, lsSet } from './utils.js';
 
 const L = CONFIG.limits;
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, Math.round(+n || lo)));
@@ -35,7 +35,7 @@ export async function createRoom(gameId, settings = {}) {
 
   let recent = [];
   try { recent = JSON.parse(lsGet('created', '[]')).filter(t => Date.now() - t < 3600e3); } catch { /* ignore */ }
-  if (!DEMO && recent.length >= L.maxRoomsPerHour) {
+  if (recent.length >= L.maxRoomsPerHour) {
     throw new Error('You have created a lot of rooms in the last hour. Please wait a little before creating another.');
   }
 
@@ -105,21 +105,7 @@ export async function joinRoom(code, { nickname, avatar }) {
 
 export const resumeRoom = (code, uid) => new RoomSession(code, uid);
 
-// Demo Mode only: local bot players so games can be tried alone.
-const BOT_NAMES = ['Riya', 'Kabir', 'Zoe', 'Arjun', 'Mia', 'Dev'];
-export async function addDemoBots(code, n = 3) {
-  if (!DEMO) return;
-  const upd = {};
-  BOT_NAMES.slice(0, n).forEach((name, i) => {
-    upd[`players/bot_${i + 1}`] = {
-      nickname: name,
-      avatar: { type: 'emoji', value: EMOJIS[(i * 3 + 5) % EMOJIS.length] },
-      isBot: true, isReady: true, connected: true,
-      lastSeen: db.TS(), joinedAt: Date.now() + i + 1
-    };
-  });
-  await db.update(roomPath(code), upd);
-}
+
 
 export class RoomSession {
   constructor(code, uid) {
@@ -290,7 +276,7 @@ export class RoomSession {
   }
 
   async requestCleanup() {
-    if (DEMO) return { status: 'skipped', message: 'Demo Mode: nothing was uploaded, so there is nothing to delete.' };
+    
     if (!FEATURES.cloudinary) {
       await db.update(this.path('cleanup'), { status: 'none' }).catch(() => {});
       return { status: 'none', message: 'Photo uploads are not enabled on this site, so there is nothing to delete.' };
@@ -316,7 +302,7 @@ export class RoomSession {
       if (data.status === 'done') {
         return {
           status: 'done',
-          message: data.deleted ? `Cloudinary confirmed deletion of ${data.deleted} photo(s).` : 'No photos needed deleting.'
+          message: data.deleted ? `Deletion of ${data.deleted} photo(s) was confirmed.` : 'No photos needed deleting.'
         };
       }
       return { status: 'pending', message: data.message || 'Some photos could not be deleted yet. Scheduled cleanup will retry.' };

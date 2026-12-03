@@ -1,4 +1,4 @@
-// Impostor: Word Edition — everyone gets the secret word except the impostor.
+// Impostor: Word Edition... everyone gets the secret word except the impostor.
 // Each player's card is stored at rooms/<CODE>/secret/<uid> (readable only by that
 // player); who the impostor is lives in hostOnly (readable only by the host).
 // Fair-play limitation: the host's browser deals the cards, so the host's device
@@ -22,11 +22,11 @@ export default {
   accent: '#16a34a',
   featured: true,
   rules: [
-    'Tap your card to see your secret word — hide your screen!',
+    'Tap your card to see your secret word... hide your screen!',
     'In the shown order, everyone gives a one-word or one-line clue about the word, without saying it.',
     'The impostor only knows the category (or, in Decoy mode, secretly has a different word).',
     'Vote for the impostor. Catch them: +1 for each correct voter. Impostor escapes: +3.',
-    'Fair-play note: the host\'s device deals the cards, so it is not cheat-proof.'
+    "It's a party, not a tournament, so no peeking at other screens!"
   ],
   content: ['impostorWords'],
   categorySheet: 'impostorWords',
@@ -79,7 +79,7 @@ export default {
       <button class="secret-card ${shown ? 'revealed' : ''}" data-secret aria-pressed="${shown}">
         <span class="secret-front">🤫 Tap to see your secret</span>
         <span class="secret-back">${s.role === 'impostor'
-          ? `<strong>You're the IMPOSTOR!</strong><small>Category: ${esc(s.category)} — blend in and work out the word.</small>`
+          ? `<strong>You're the IMPOSTOR!</strong><small>Category: ${esc(s.category)}... blend in and work out the word.</small>`
           : `<small>Your secret word</small><strong>${esc(s.word)}</strong><small>Category: ${esc(s.category)}</small>`}</span>
       </button>`;
     const order = (ctx.data.order || []).map(id => ctx.player(id)).filter(Boolean);
@@ -121,7 +121,7 @@ export default {
       result: { imps, word: h.word || '?', decoy: h.decoy || null, rows, total, winners, caught },
       scores,
       voted: Object.fromEntries(rows.map(r => [r.id, r.count])),
-      history: { emoji: '🤫', text: `${ctx.kit.names(ctx, imps)} ${caught ? 'got caught' : 'escaped'} — word: ${h.word || '?'}` }
+      history: { emoji: '🤫', text: `${ctx.kit.names(ctx, imps)} ${caught ? 'got caught' : 'escaped'}... word: ${h.word || '?'}` }
     };
   },
 
@@ -141,10 +141,5 @@ export default {
         ${r.decoy ? `<span>Impostor's decoy: <strong>${esc(r.decoy)}</strong></span>` : ''}
       </div>
       ${r.total ? ctx.kit.playerBars(ctx, r.rows, r.winners || []) : '<p class="muted center">No votes this round.</p>'}`;
-  },
-
-  bot(ctx, id) {
-    const options = ctx.players.filter(p => p.id !== id);
-    return options.length ? { vote: pick(options).id, delay: 4000 + Math.floor(Math.random() * 6000) } : null;
   }
 };

@@ -1,9 +1,9 @@
 // Optional player photos: validate → square-crop & compress in the browser
 // (Canvas API) → unsigned upload to Cloudinary under Playroom/rooms/<ROOM>/.
 // No API secret here: deletion is done by Google Apps Script only.
-// Demo Mode never uploads — photos stay as data URLs in this tab.
+
 import { CONFIG, FEATURES } from './config.js';
-import { DEMO } from './database.js';
+
 
 const L = CONFIG.limits;
 const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -16,7 +16,7 @@ function disable(reason) {
 }
 
 export function photoStatus() {
-  if (DEMO) return { enabled: true, local: true };
+  
   if (!FEATURES.cloudinary) return { enabled: false, reason: 'Photo uploads are not set up on this site. Emoji avatars work great!' };
   if (disabledReason) return { enabled: false, reason: disabledReason };
   return { enabled: true };
@@ -70,7 +70,7 @@ export const blobToDataURL = blob => new Promise((resolve, reject) => {
 export async function uploadPhoto(blob, roomCode, uid) {
   const st = photoStatus();
   if (!st.enabled) throw new Error(st.reason);
-  if (DEMO) return { type: 'photo', url: await blobToDataURL(blob), local: true };
+  
 
   const folder = `${CONFIG.cloudinary.rootFolder}/rooms/${roomCode}`;
   const fd = new FormData();
@@ -98,7 +98,7 @@ export async function uploadPhoto(blob, roomCode, uid) {
   if (!res.ok || !data.secure_url) {
     const msg = data?.error?.message || `HTTP ${res.status}`;
     if (res.status === 420 || res.status === 429 || /limit|quota|credit|exceed/i.test(msg)) {
-      disable('Photo uploads are paused because the free photo quota is used up. Emoji avatars still work!');
+      disable('Photo uploads are paused right now. Emoji avatars still work!');
     } else if (res.status === 401 || /preset/i.test(msg)) {
       disable('Photo uploads are temporarily unavailable on this site. Emoji avatars still work!');
     }

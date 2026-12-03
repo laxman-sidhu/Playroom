@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────
 // Shared multiplayer game engine: rounds, phases, votes, private guesses,
-// synced timers, scores, reactions, history, stats, rematches, demo bots.
+// synced timers, scores, reactions, history, stats and rematches.
 //
 // rooms/<CODE>/game.phase:  starting → [setup] → play → reveal → play … → final
 // Only the HOST's browser advances phases; everyone renders what Firebase says.
@@ -17,7 +17,7 @@
 //   reveal(ctx)     HOST → { result, scores?, voted?, votesCast?, history?: { text, emoji } }
 //   renderPlay / renderReveal(ctx) → html     bindPlay / bindReveal(ctx, el)
 //   key(ctx) → extra re-render key    hostTick(ctx) → patch for game.data (HOST, 1×/s in play)
-//   bot(ctx, id) / botReveal(ctx, id) → { vote } | { guess } | null   (Demo Mode only)
+
 //
 // Host-only ctx extras (makeRound / reveal / hostTick / setup.make):
 //   ctx.draw(sheetKey, { categories, difficulty, maxIntensity, filter, weight })
@@ -30,10 +30,10 @@
 //   [data-award="uid|points"]      → host awards points once per round
 // ─────────────────────────────────────────────────────────────
 import { CONFIG } from './config.js';
-import { db, DEMO } from './database.js';
+import { db } from './database.js';
 import { loadSheet, filterRows } from './data.js';
 import { esc, pick, randInt, weightedPick, rateLimiter, friendlyError } from './utils.js';
-import { avatarHTML, countdown, leaderboardHTML, confetti, floatEmoji, toast, confirmDialog, loadingHTML } from './ui.js';
+import { avatarHTML, countdown, leaderboardHTML, confetti, floatEmoji, toast, confirmDialog, loadingHTML, soundEnabled, setSound } from './ui.js';
 
 import mostLikely from '../games/most-likely.js';
 import wheel from '../games/wheel.js';
@@ -168,9 +168,9 @@ export function statsHTML(stats = {}, players = [], scores = {}) {
     ['🎮', 'Games played', stats.games || 0],
     ['🔁', 'Rounds completed', stats.rounds || 0],
     ['🗳️', 'Total votes', stats.votes || 0],
-    ['🎯', 'Most voted player', mv ? `${name(mv[0])} (${mv[1]})` : '—'],
-    ['🏆', 'Highest scorer', hs ? `${name(hs[0])} (${hs[1]})` : '—'],
-    ['🌀', 'Most chaotic player', ch ? `${name(ch[0])} (${ch[1]} reactions)` : '—']
+    ['🎯', 'Most voted player', mv ? `${name(mv[0])} (${mv[1]})` : 'None yet'],
+    ['🏆', 'Highest scorer', hs ? `${name(hs[0])} (${hs[1]})` : 'None yet'],
+    ['🌀', 'Most chaotic player', ch ? `${name(ch[0])} (${ch[1]} reactions)` : '...']
   ];
   return `<div class="stats-grid">${items.map(([e, l, v]) =>
     `<div class="stat"><span class="stat-emoji">${e}</span><span class="stat-label">${l}</span><strong>${esc(v)}</strong></div>`).join('')}</div>`;
@@ -319,7 +319,7 @@ export class GameRunner {
   ctx() {
     const s = this.s, g = this.game || {};
     return {
-      kit, session: s, uid: s.uid, isHost: s.isHost, code: s.code, demo: DEMO,
+      kit, session: s, uid: s.uid, isHost: s.isHost, code: s.code,
       game: g, round: g.round || 0, phase: g.phase, data: g.data || {}, result: g.result || null, turn: g.turn || null,
       isLast: (g.round || 0) >= (g.total || 0),
       settings: s.settings || {},
@@ -590,8 +590,13 @@ export class GameRunner {
   }
 
   handleClick(e) {
-    const t = e.target.closest('[data-vote],[data-react],[data-award],[data-host]');
+    const t = e.target.closest('[data-vote],[data-react],[data-award],[data-host],[data-sound]');
     if (!t || !this.el.contains(t) || t.disabled) return;
+    if (t.dataset.sound !== undefined) {
+      setSound(!soundEnabled());
+      t.textContent = soundEnabled() ? '🔊' : '🔇';
+      return;
+    }
     if (t.dataset.react) return this.react(t.dataset.react);
     if (t.dataset.vote !== undefined) return this.vote(t.dataset.vote);
     if (t.dataset.award) return this.award(t.dataset.award);
@@ -609,7 +614,7 @@ export class GameRunner {
     else this.guess(value);
   }
 
-  // ── timers, ticks & demo bots ───────────────────────────
+  // ── timers & ticks ───────────────────────────
   async onTick() {
     if (!this.alive) return;
     const g = this.game;
@@ -625,40 +630,7 @@ export class GameRunner {
     this.hostCheck();
   }
 
-  runBots(ctx) {
-    const g = ctx.game;
-    if (!g || !['setup', 'play', 'reveal'].includes(g.phase)) return;
-    const bots = ctx.players.filter(p => p.isBot);
-    for (const p of bots) {
-      const key = `${g.startedAt}:${g.round}:${g.phase}:${p.id}`;
-      if (this.botTimers.has(key)) continue;
-      if (g.phase !== 'reveal' && ctx.votes[p.id] != null) continue;
-      let act = null;
-      try {
-        if (g.phase === 'setup') act = this.mod.setup?.bot?.(ctx, p.id);
-        else if (g.phase === 'play') act = this.mod.bot?.(ctx, p.id);
-        else act = this.mod.botReveal?.(ctx, p.id);
-      } catch (e) { console.warn(e); }
-      if (!act) continue;
-      const round = g.round;
-      this.botTimers.set(key, setTimeout(async () => {
-        if (!this.alive || this.game?.round !== round) return;
-        if (act.vote != null) await db.set(this.s.path(`votes/${round}/${p.id}`), String(act.vote));
-        if (act.guess != null) {
-          await db.set(this.s.path(`guesses/${round}/${p.id}`), { v: act.guess, at: db.now(), stage: this.game?.data?.stage || 0 });
-          await db.set(this.s.path(`votes/${round}/${p.id}`), DONE);
-        }
-      }, act.delay ?? 700 + randInt(2200)));
-    }
-    // bots react now and then, so Demo Mode feels alive
-    const rk = `${g.startedAt}:${g.round}:${g.phase}:react`;
-    if (g.phase === 'reveal' && bots.length && !this.botTimers.has(rk)) {
-      const b = pick(bots);
-      this.botTimers.set(rk, setTimeout(() => {
-        if (this.alive) db.set(this.s.path(`reactions/${b.id}`), { e: pick(REACTIONS), t: db.TS() });
-      }, 600 + randInt(1500)));
-    }
-  }
+
 
   // ── rendering ───────────────────────────────────────────
   shellHTML() {
@@ -673,9 +645,10 @@ export class GameRunner {
           <div class="game-status">
             <span class="pill" data-progress hidden></span>
             <span class="timer" data-timer hidden></span>
+            <button class="sound-btn" data-sound aria-label="Sound on or off" title="Sound on/off">${soundEnabled() ? '🔊' : '🔇'}</button>
           </div>
         </div>
-        <div class="chaos-banner" data-chaos hidden>🌀 Chaos round — points doubled!</div>
+        <div class="chaos-banner" data-chaos hidden>🌀 Chaos round... points doubled!</div>
         <div class="rivalry" data-rivalry hidden></div>
         <div class="game-stage card" data-stage></div>
         <div class="reaction-bar" role="group" aria-label="Reactions">${REACTIONS.map(e =>
@@ -691,7 +664,7 @@ export class GameRunner {
     const ctx = this.ctx();
     this.renderStage(ctx);
     this.updateShell(ctx);
-    if (DEMO) this.runBots(ctx);
+    
   }
 
   key(ctx) {
@@ -792,7 +765,7 @@ export class GameRunner {
     if (ctx.settings.modes?.rivalry && g.phase !== 'final') {
       const r = this.ranking(ctx).slice(0, 2);
       riv.hidden = r.length < 2;
-      if (r.length === 2) setHTML(riv, `🥊 <strong>${esc(r[0].player.nickname)}</strong> ${r[0].score} — ${r[1].score} <strong>${esc(r[1].player.nickname)}</strong>`);
+      if (r.length === 2) setHTML(riv, `🥊 <strong>${esc(r[0].player.nickname)}</strong> ${r[0].score}... ${r[1].score} <strong>${esc(r[1].player.nickname)}</strong>`);
     } else riv.hidden = true;
 
     setHTML(q('[data-hostbar]'), this.hostBarHTML(ctx));

@@ -10,7 +10,7 @@ let loading = null;
 
 export function loadFirebase() {
   if (instance) return Promise.resolve(instance);
-  if (!FEATURES.firebase) return Promise.reject(new Error('Firebase is not configured.'));
+  if (!FEATURES.firebase) return Promise.reject(new Error("Multiplayer isn't set up on this site yet."));
   if (!loading) {
     loading = Promise.all([
       import(`${SDK}/firebase-app.js`),

@@ -1,13 +1,13 @@
 // Playroom app: routes, pages, create/join flows, the room lobby and the
 // wiring between rooms (room.js) and the game engine (games.js).
 import { CONFIG } from './config.js';
-import { db, DEMO } from './database.js';
+import { db } from './database.js';
 import { ensureUser } from './auth.js';
 import { route, go, startRouter, onLeave } from './navigation.js';
 import { $, esc, copyText, friendlyError, isRoomCode, pick } from './utils.js';
-import { initUI, toast, banner, confirmDialog, playerCard, loadingHTML, errorHTML, showDemoBadge, leaderboardHTML } from './ui.js';
+import { initUI, toast, banner, confirmDialog, playerCard, loadingHTML, errorHTML, leaderboardHTML } from './ui.js';
 import { mountProfileForm, buildAvatar, CONSENT } from './player.js';
-import { createRoom, joinRoom, peekRoom, existingMembership, resumeRoom, inviteLink, addDemoBots, ROOM_ERRORS } from './room.js';
+import { createRoom, joinRoom, peekRoom, existingMembership, resumeRoom, inviteLink, ROOM_ERRORS } from './room.js';
 import { GAMES, getGame, GAME_CATEGORIES, GameRunner, startGame, statsHTML, optionDefaults } from './games.js';
 import { loadSheet, categoriesOf } from './data.js';
 import { qrSVG } from './qr.js';
@@ -29,11 +29,27 @@ function bindRetry(fn) { main().querySelector('[data-retry]')?.addEventListener(
 
 // ═════════════ Content pages ═════════════
 
+// Card photos are free to use under the Unsplash License.
+const photo = id => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=800&h=500&q=70`;
+const IMAGES = {
+  'most-likely': photo('photo-1517457373958-b7bdd4587205'),
+  'wheel': photo('photo-1741286558037-c45175d5f7d7'),
+  'movie-battle': photo('photo-1738708387940-ff9b5f673c29'),
+  'truth-dare': photo('flagged/photo-1569660987730-3323d8d01e1b'),
+  'guess-friend': photo('photo-1475483768296-6163e08872a1'),
+  'roast-compliment': photo('photo-1504846158394-5251e668cc44'),
+  'this-or-that': photo('photo-1429743305873-d4065c15f93e'),
+  'impostor': photo('photo-1598868116734-e99ebd8fc926')
+};
+
 const gameCard = g => `
   <article class="game-card" style="--accent:${g.accent}">
-    <a class="game-thumb" href="#/create/${g.id}" aria-hidden="true" tabindex="-1"><span>${g.emoji}</span></a>
+    <a class="game-thumb" href="#/create/${g.id}" aria-hidden="true" tabindex="-1">
+      <span class="thumb-fallback">${g.emoji}</span>
+      ${IMAGES[g.id] ? `<img src="${IMAGES[g.id]}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}
+      <span class="thumb-chip">${g.emoji} ${esc(g.category)}</span>
+    </a>
     <div class="game-body">
-      <span class="chip">${esc(g.category)}</span>
       <h3>${esc(g.title)}</h3>
       <p>${esc(g.short)}</p>
       <div class="game-meta"><span>👥 ${esc(g.players)}</span><span>⏱ ${esc(g.duration)}</span></div>
@@ -44,7 +60,7 @@ const gameCard = g => `
 const STEPS = [
   ['🏠', 'Create a room', 'Pick a game and a nickname. You become the host.'],
   ['🔗', 'Invite friends', 'Share the link, the 6-letter code or the QR code.'],
-  ['🎮', 'Play together', 'Everyone sees the same screen in real time — vote, guess, react.'],
+  ['🎮', 'Play together', 'Everyone sees the same screen in real time. Vote, guess and react.'],
   ['🏆', 'Crown a winner', 'See the results, then rematch or switch games.']
 ];
 const stepsHTML = () => `<div class="steps">${STEPS.map(([e, t, d], i) =>
@@ -104,8 +120,8 @@ function renderHome() {
 
     <section class="section about-strip card">
       <h2>About Playroom</h2>
-      <p>Playroom is a free party-game website for friends — on a couch together or on a video call. No accounts, no ads and no downloads. Just a room code and a lot of chaos.</p>
-      <a class="btn btn-ghost" href="#/about">Privacy &amp; how it works</a>
+      <p>Playroom is a free party-game website for friends, whether you're on a couch together or on a video call. No accounts, no ads and no downloads. Just a room code and a lot of chaos.</p>
+      <a class="btn btn-ghost" href="#/about">Privacy and how it works</a>
     </section>`;
 }
 
@@ -116,7 +132,7 @@ function renderGames(cat) {
     <section class="section page-head">
       <h1>Games</h1>
       <p class="lead">Pick a game, create a room and send the code to your friends.</p>
-      <div class="chip-row">
+      <div class="chip-row filter-row">
         <a class="chip-toggle" aria-pressed="${!valid}" href="#/games">All</a>
         ${GAME_CATEGORIES.map(c => `<a class="chip-toggle" aria-pressed="${valid === c.id}" href="#/games/${c.id}">${c.emoji} ${c.id}</a>`).join('')}
       </div>
@@ -128,16 +144,17 @@ function renderHow() {
   main().innerHTML = `
     <section class="section page-head">
       <h1>How to Play</h1>
-      <p class="lead">Every game works the same way: one person hosts, everyone else joins with a code.</p>
+      <p class="lead lead-full">Every game works the same way: one person hosts, everyone else joins with a code.</p>
       ${stepsHTML()}
     </section>
     <section class="section">
       <h2>Good to know</h2>
       <ul class="tips card">
         <li>👑 Only the host can change settings, start the game, move to the next round or end the room.</li>
-        <li>📶 Lost connection? Just reopen the link — you'll slot back in. If the host disappears for a while, another player becomes host automatically.</li>
+        <li>📶 Lost connection? Just reopen the link and you'll slot back in. If the host disappears for a while, another player becomes host automatically.</li>
         <li>📷 Photos are optional. Emoji avatars work everywhere.</li>
-        <li>😂 Tap the reaction buttons any time. Keep it playful and kind — everyone should be in on the joke.</li>
+        <li>🔊 Timed rounds tick during the last five seconds. Tap the speaker button in a game to mute.</li>
+        <li>😂 Tap the reaction buttons any time. Keep it playful and kind, so everyone is in on the joke.</li>
       </ul>
     </section>
     <section class="section">
@@ -147,7 +164,7 @@ function renderHow() {
           <h3><span>${g.emoji}</span> ${esc(g.title)}</h3>
           <p class="muted">${esc(g.description)}</p>
           <ol>${(g.rules || []).map(r => `<li>${esc(r)}</li>`).join('')}</ol>
-          <p class="tiny muted">👥 ${esc(g.players)} · ⏱ ${esc(g.duration)}</p>
+          <p class="tiny muted rule-meta">👥 ${esc(g.players)} · ⏱ ${esc(g.duration)}</p>
           <a class="btn btn-primary btn-sm" href="#/create/${g.id}">Play ${esc(g.title)}</a>
         </article>`).join('')}</div>
     </section>`;
@@ -155,25 +172,19 @@ function renderHow() {
 
 function renderAbout() {
   main().innerHTML = `
-    <section class="section page-head narrow-text">
+    <section class="section page-head about-page">
       <h1>About Playroom</h1>
-      <p class="lead">Playroom is a free, open party-game website: create a room, invite friends with a code, and play together in real time.</p>
+      <p class="lead">Playroom is a free party-game website. Create a room, invite your friends with a code, and play together in real time, whether you're on the same couch or on a video call.</p>
 
       <h2>No accounts</h2>
-      <p>When you play, your browser gets a temporary anonymous ID. There's no email, password or phone number. Clearing your browser data gives you a new ID.</p>
+      <p>You don't need to sign up. When you play, your browser gets a temporary player ID. There's no email, password or phone number involved, and clearing your browser data simply gives you a new ID.</p>
 
-      <h2>Photos &amp; privacy</h2>
+      <h2>Photos and privacy</h2>
       <p>${esc(CONSENT)}</p>
-      <p>Photos are resized to 400×400 in your browser before upload and stored in a folder for that room only. When the host ends the room, Playroom asks for them to be deleted. Abandoned rooms are cleaned up by a scheduled job with a 24-hour target. Deletion can fail or be delayed — it is retried — and the photo provider may keep backups under its own policies, so we can't promise instant, permanent erasure. Playroom never builds a photo gallery, reuses photos in other rooms or uses them for advertising.</p>
+      <p>Photos are resized to 400 × 400 in your browser before they're uploaded, and they're stored in a folder for your room only. When the host ends the room, Playroom asks for them to be deleted, and abandoned rooms are cleaned up automatically with a 24-hour target. Deletion can occasionally be delayed, and it's retried until it succeeds. Playroom never builds a photo gallery, never reuses photos in other rooms and never uses them for advertising.</p>
 
       <h2>Fair play</h2>
-      <p>There is no game server: the host's browser runs each game and the database checks who's allowed to do what. That keeps Playroom free, but it means games are <strong>not cheat-proof</strong> — a determined player with developer tools could peek or meddle. It's a party, not a tournament!</p>
-
-      <h2>Free tiers</h2>
-      <p>Playroom runs only on free plans (GitHub Pages, Firebase Spark, Google Sheets, Google Apps Script and Cloudinary's free plan). If a free quota runs out, the affected feature pauses until the quota resets — multiplayer may stop briefly, or photo uploads may turn off while emoji avatars keep working. Free-plan limits are set by those providers and can change.</p>
-
-      <h2>Game content</h2>
-      <p>Questions, dares and movie clues come from a public Google Sheet maintained by the site owner. It contains only game content — never player data.</p>
+      <p>Each game is run by the host's device. It's a party, not a tournament, so please play fair and don't cheat. 😉</p>
     </section>`;
 }
 
@@ -191,7 +202,6 @@ function renderCreate(gameId) {
       <label class="field"><span>Game</span>
         <select data-pick-game>${GAMES.map(g => `<option value="${g.id}" ${g.id === chosen.id ? 'selected' : ''}>${g.emoji} ${esc(g.title)}</option>`).join('')}</select>
       </label>
-      ${DEMO ? '<p class="note tiny">🧪 Demo Mode: Firebase isn\'t configured yet, so this room lives only in this tab with bot players.</p>' : ''}
       <div data-form></div>
     </section>`;
   const head = () => {
@@ -212,7 +222,6 @@ function renderCreate(gameId) {
       const avatar = await buildAvatar(f, code, uid);
       await teardownRoom();
       session = await joinRoom(code, { nickname: f.nickname, avatar });
-      if (DEMO) await addDemoBots(code, Math.max(3, chosen.minPlayers));
       go(`/room/${code}`);
     }
   });
@@ -250,14 +259,6 @@ async function renderJoin(rawCode) {
     if (!isRoomCode(code)) throw new Error(ROOM_ERRORS.invalid);
     const m = await existingMembership(code);
     if (m) return go(`/room/${code}`);
-
-    if (DEMO) {
-      main().innerHTML = errorHTML("This site isn't connected to Firebase yet, so it's running in Demo Mode — rooms live only inside one browser tab and can't be joined from other devices.", {
-        title: 'Demo Mode can’t join rooms', retryLabel: 'Create a demo room'
-      });
-      bindRetry(() => go('/create'));
-      return;
-    }
 
     const peek = await peekRoom(code);
     if (!peek.ok) {
@@ -368,7 +369,7 @@ function onRoomEvent(type, data, s) {
       toast(data.hostId === s.uid ? '👑 You are now the host.' : `👑 ${data.name} is now the host.`, 'info', 4500);
       break;
     case 'connection':
-      banner(data ? null : 'Connection lost — reconnecting… Your actions will sync when you are back online.', { type: 'warn' });
+      banner(data ? null : "Connection lost. Reconnecting… Your actions will sync when you're back online.", { type: 'warn' });
       updateRoomHeader();
       break;
     case 'removed':
@@ -388,7 +389,7 @@ function onRoomEvent(type, data, s) {
 
 async function handleRemoved(code) {
   await teardownRoom();
-  main().innerHTML = errorHTML('You were removed from this room — usually because you were offline for a while. You can rejoin with the same code.', {
+  main().innerHTML = errorHTML('You were removed from this room, usually because you were offline for a while. You can rejoin with the same code.', {
     title: 'You left the room', retryLabel: 'Rejoin'
   });
   bindRetry(() => go(`/join/${code}`));
@@ -501,20 +502,18 @@ async function loadCategories(sheet) {
 
 function inviteHTML(code) {
   const link = inviteLink(code);
-  const qr = DEMO ? null : qrSVG(link);
+  const qr = qrSVG(link);
   return `
     <div class="invite">
       <div>
         <p class="muted tiny">Room code</p>
         <div class="big-code">${esc(code)}</div>
-        ${DEMO
-          ? '<p class="tiny muted">Demo Mode: invites work once Firebase is configured. The other players here are bots.</p>'
-          : `<p class="tiny muted">Friends open the link or enter the code on <strong>Join Room</strong>.</p>
-             <div class="row wrap">
-               <button class="btn btn-primary btn-sm" data-copy-link>🔗 Copy invite link</button>
-               <button class="btn btn-ghost btn-sm" data-copy-code>Copy code</button>
-               ${navigator.share ? '<button class="btn btn-ghost btn-sm" data-share>📤 Share</button>' : ''}
-             </div>`}
+        <p class="tiny muted">Friends open the link or enter the code on <strong>Join Room</strong>.</p>
+        <div class="row wrap">
+          <button class="btn btn-primary btn-sm" data-copy-link>🔗 Copy invite link</button>
+          <button class="btn btn-ghost btn-sm" data-copy-code>Copy code</button>
+          ${navigator.share ? '<button class="btn btn-ghost btn-sm" data-share>📤 Share</button>' : ''}
+        </div>
       </div>
       ${qr ? `<div class="qr-box">${qr}<span class="tiny muted">Scan to join</span></div>` : ''}
     </div>`;
@@ -594,7 +593,7 @@ function startHTML(s, mod) {
   if (s.isHost) {
     return `
       <button class="btn btn-primary btn-lg btn-block" data-start ${need ? 'disabled' : ''}>▶ Start ${esc(mod.title)}</button>
-      <p class="tiny muted center">${need ? `Need ${need} more player${need > 1 ? 's' : ''} to start.` : `${ready}/${active.length} ready — you can start anytime.`}</p>
+      <p class="tiny muted center">${need ? `Need ${need} more player${need > 1 ? 's' : ''} to start.` : `${ready}/${active.length} ready. You can start anytime.`}</p>
       <button class="btn btn-ghost btn-sm btn-block" data-end-room>End room</button>`;
   }
   return `
@@ -609,7 +608,8 @@ function bindRoom(el) {
     const s = session;
     try {
       if (b.matches('[data-copy-link]')) {
-        toast((await copyText(inviteLink(s.code))) ? 'Invite link copied!' : 'Copy failed — share the code instead.', 'success');
+        const ok = await copyText(inviteLink(s.code));
+        toast(ok ? 'Invite link copied!' : 'Copy failed. Share the code instead.', ok ? 'success' : 'warn');
       } else if (b.matches('[data-copy-code]')) {
         await copyText(s.code);
         toast('Room code copied!', 'success');
@@ -694,7 +694,7 @@ function editProfile() {
 async function leaveFlow() {
   const s = session;
   if (!s) return go('/');
-  const others = s.activePlayers().filter(p => p.id !== s.uid && !p.isBot).length;
+  const others = s.activePlayers().filter(p => p.id !== s.uid).length;
   const body = s.isHost && s.status !== 'ended'
     ? (others ? 'Hosting will pass to another player.' : "You're the last player, so the room will end.")
     : '';
@@ -729,9 +729,9 @@ async function endRoomFlow() {
 }
 
 const CLEANUP_TEXT = {
-  pending: "Photo deletion has been requested. If it can't finish right away, scheduled cleanup retries it (target: within 24 hours).",
-  done: 'Photo deletion was confirmed by the photo service.',
-  failed: 'Photo deletion is being retried by scheduled cleanup.',
+  pending: "Photo deletion has been requested. If it can't finish right away, it's retried automatically (target: within 24 hours).",
+  done: 'Photo deletion was confirmed.',
+  failed: "Photo deletion is being retried automatically.",
   none: ''
 };
 
@@ -770,9 +770,8 @@ async function renderEnded() {
 
 function boot() {
   initUI();
-  if (DEMO) showDemoBadge(true);
 
-  // Invite links look like ?room=ABCD12 → open the join screen for that code.
+  // Invite links look like ?room=ABCD12, which opens the join screen for that code.
   const params = new URLSearchParams(location.search);
   const code = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (code) {

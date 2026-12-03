@@ -1,20 +1,6 @@
-// Game content from Google Sheets (published as CSV).
-// Order of preference: live sheet → session cache → bundled sample CSV
-// in /sheets-template (also used in Demo Mode and when a sheet is down).
+// Game content from the published spreadsheet (CSV links in config.js, "sheets").
+// Content is cached for the session, so a brief outage doesn't stop a game.
 import { CONFIG, isSet } from './config.js';
-
-export const SHEETS = {
-  mostLikely: 'MLT_Questions',
-  wheelTasks: 'Wheel_Tasks',
-  movieEmoji: 'Movie_Emoji',
-  movieClues: 'Movie_Clues',
-  movieRapidFire: 'Movie_RapidFire',
-  truthDare: 'Truth_Dare',
-  guessFriend: 'Guess_Friend',
-  thisOrThat: 'This_Or_That',
-  impostorWords: 'Impostor_Words',
-  roastCompliment: 'Roast_Compliment'
-};
 
 const mem = new Map();
 const inflight = new Map();
@@ -50,12 +36,12 @@ export function toObjects(rows) {
   const keys = rows[0].map(camel);
   return rows.slice(1).map(r => {
     const o = {};
-    keys.forEach((k, i) => { if (k) o[k] = (r[i] ?? '').trim(); });   // missing cells → ''
+    keys.forEach((k, i) => { if (k) o[k] = (r[i] ?? '').trim(); });
     return o;
   });
 }
 
-// Blank "Active" counts as active; FALSE/no/0 disables a row.
+// A blank "Active" cell counts as active; FALSE / no / 0 disables a row.
 const isActive = v => v === undefined || v === '' || /^(true|yes|y|1)$/i.test(v);
 
 async function fetchText(url, ms = 9000) {
@@ -65,7 +51,7 @@ async function fetchText(url, ms = 9000) {
     const r = await fetch(url, { signal: ctl.signal, cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const txt = await r.text();
-    if (/^\s*<(!doctype|html)/i.test(txt)) throw new Error('Received a web page instead of CSV — is the tab published as CSV?');
+    if (/^\s*<(!doctype|html)/i.test(txt)) throw new Error('Unexpected response');
     return txt;
   } finally {
     clearTimeout(t);
@@ -73,36 +59,23 @@ async function fetchText(url, ms = 9000) {
 }
 
 export async function loadSheet(key, { refresh = false } = {}) {
-  if (!SHEETS[key]) throw new Error('Unknown sheet: ' + key);
+  if (!(key in CONFIG.sheets)) throw new Error('Unknown game content: ' + key);
   if (!refresh && mem.has(key)) return mem.get(key);
   if (inflight.has(key)) return inflight.get(key);
 
   const p = (async () => {
     const url = CONFIG.sheets[key];
-    let text = null, source = 'sheet', error = null;
-
-    if (isSet(url)) {
-      try {
-        text = await fetchText(url);
-        try { sessionStorage.setItem('sheet:' + key, text); } catch { /* full */ }
-      } catch (e) { error = e; }
+    if (!isSet(url)) throw new Error("This game's content isn't set up yet.");
+    let text = null, source = 'live';
+    try {
+      text = await fetchText(url);
+      try { sessionStorage.setItem('sheet:' + key, text); } catch { /* storage full */ }
+    } catch {
+      try { text = sessionStorage.getItem('sheet:' + key); } catch { /* ignore */ }
+      if (!text) throw new Error("Couldn't load the game content. Check your connection and try again.");
+      source = 'cache';
     }
-    if (!text) {
-      try {
-        const cached = sessionStorage.getItem('sheet:' + key);
-        if (cached) { text = cached; source = 'cache'; }
-      } catch { /* ignore */ }
-    }
-    if (!text) {
-      try {
-        text = await fetchText(`sheets-template/${SHEETS[key]}.csv`);
-        source = isSet(url) ? 'fallback' : 'sample';
-      } catch (e) { error = error || e; }
-    }
-    if (!text) throw new Error(`Couldn't load game content (${SHEETS[key]}). ${error?.message || ''}`.trim());
-
-    const rows = toObjects(parseCSV(text)).filter(r => r.id && isActive(r.active));
-    const res = { rows, source };
+    const res = { rows: toObjects(parseCSV(text)).filter(r => r.id && isActive(r.active)), source };
     mem.set(key, res);
     return res;
   })().finally(() => inflight.delete(key));

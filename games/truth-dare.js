@@ -1,4 +1,4 @@
-// Truth or Dare — turns, categories, intensity levels, custom prompts and a skip penalty.
+// Truth or Dare... turns, categories, intensity levels, custom prompts and a skip penalty.
 import { esc, pick, randInt, splitList } from '../js/utils.js';
 
 const FALLBACK = {
@@ -21,7 +21,7 @@ export default {
   rules: [
     'On your turn, choose Truth, Dare or Surprise me.',
     'Answer honestly or complete the dare. The host awards +1 when you do.',
-    'Not comfortable? Skip — it is always allowed, though the host may apply the skip penalty.',
+    'Not comfortable? Skip... it is always allowed, though the host may apply the skip penalty.',
     'Keep it consensual: no dares that are unsafe, cost money someone has not agreed to, or embarrass someone outside the game.'
   ],
   content: ['truthDare'],
@@ -74,7 +74,7 @@ export default {
     return {
       result: { type, prompt, chose },
       votesCast: 0,
-      history: { emoji: type === 'truth' ? '🤔' : '😈', text: `${ctx.name(ctx.turn)} — ${type === 'truth' ? 'Truth' : 'Dare'}: ${prompt}` }
+      history: { emoji: type === 'truth' ? '🤔' : '😈', text: `${ctx.name(ctx.turn)}... ${type === 'truth' ? 'Truth' : 'Dare'}: ${prompt}` }
     };
   },
 
@@ -90,9 +90,5 @@ export default {
       </div>
       ${ctx.kit.awardButtons(ctx, ctx.turn, [[1, '✅ Done (+1)', 'btn-success'], [-pen, `🐔 Skipped (${pen ? '−' + pen : '0'})`, 'btn-ghost']])}
       <p class="tiny muted center">Skipping is always okay. Nobody has to do anything they're not comfortable with.</p>`;
-  },
-
-  bot(ctx, id) {
-    return id === ctx.turn ? { vote: pick(['truth', 'dare', 'random']), delay: 1500 } : null;
   }
 };

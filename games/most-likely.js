@@ -1,4 +1,4 @@
-// Who's More Likely To? — a question appears and everyone votes for the friend who fits best.
+// Who's More Likely To?... a question appears and everyone votes for the friend who fits best.
 import { esc, pick } from '../js/utils.js';
 import { avatarHTML } from '../js/ui.js';
 
@@ -14,7 +14,7 @@ function statement(name, q) {
 const LINES = [
   s => `Looks like everyone agrees that ${s}.`,
   s => `The people have spoken: ${s}.`,
-  s => `No surprises here — ${s}.`,
+  s => `No surprises here... ${s}.`,
   s => `It's official: ${s}.`,
   s => `Nobody was shocked to learn that ${s}.`
 ];
@@ -72,7 +72,7 @@ export default {
   renderPlay(ctx) {
     return `
       ${questionCard(ctx.data)}
-      <p class="muted center">${ctx.myVote ? 'Vote locked in — you can change it until the reveal.' : 'Tap the friend who fits best.'}</p>
+      <p class="muted center">${ctx.myVote ? 'Vote locked in... you can change it until the reveal.' : 'Tap the friend who fits best.'}</p>
       ${ctx.kit.playerVote(ctx, { excludeSelf: !ctx.options.allowSelf })}`;
   },
 
@@ -84,7 +84,7 @@ export default {
       result: { q: ctx.data.q, cat: ctx.data.cat, rows, total, winners },
       scores,
       voted: Object.fromEntries(rows.map(r => [r.id, r.count])),
-      history: { emoji: '🗳️', text: winners.length ? `${ctx.kit.names(ctx, winners)} — ${ctx.data.q}` : `No votes — ${ctx.data.q}` }
+      history: { emoji: '🗳️', text: winners.length ? `${ctx.kit.names(ctx, winners)}... ${ctx.data.q}` : `No votes... ${ctx.data.q}` }
     };
   },
 
@@ -105,10 +105,5 @@ export default {
       <p class="commentary">${esc(commentary(ctx, r))}</p>
       ${r.total ? ctx.kit.playerBars(ctx, r.rows, w) : ''}
       <p class="tiny muted center">+1 point for everyone who voted with the crowd.</p>`;
-  },
-
-  bot(ctx, id) {
-    const options = ctx.players.filter(p => ctx.options.allowSelf || p.id !== id);
-    return options.length ? { vote: pick(options).id } : null;
   }
 };

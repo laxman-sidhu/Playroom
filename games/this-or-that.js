@@ -1,4 +1,4 @@
-// This or That — two options, everyone picks one, see how the group splits.
+// This or That... two options, everyone picks one, see how the group splits.
 import { esc, pick } from '../js/utils.js';
 import { avatarHTML } from '../js/ui.js';
 
@@ -7,7 +7,7 @@ function commentary(r) {
   const total = sideA.length + sideB.length;
   if (!total) return 'Nobody picked anything… indecisive group! 🤔';
   if (!sideA.length || !sideB.length) return 'Unanimous! This group is of one mind. 🤝';
-  if (sideA.length === sideB.length) return 'Perfect split — time to argue it out! 🔥';
+  if (sideA.length === sideB.length) return 'Perfect split... time to argue it out! 🔥';
   const [win, lose] = sideA.length > sideB.length ? [a, b] : [b, a];
   const share = Math.max(sideA.length, sideB.length) / total;
   return share >= 0.75 ? `Landslide for ${win}!` : `${win} takes it, but ${lose} has its fans.`;
@@ -17,7 +17,7 @@ export default {
   id: 'this-or-that',
   title: 'This or That',
   emoji: '⚖️',
-  short: 'Two options, one choice. See where your friends stand — then argue about it.',
+  short: 'Two options, one choice. See where your friends stand... then argue about it.',
   description: 'Mountains or beaches? Chai or coffee? Everyone picks, the group split is revealed, and the debates begin.',
   category: 'Voting',
   players: '2–12',
@@ -28,7 +28,7 @@ export default {
   rules: [
     'Two options appear. Tap the one you prefer.',
     'You can switch until the reveal.',
-    'See the group percentages and who picked what — then defend your choice!',
+    'See the group percentages and who picked what... then defend your choice!',
     'Scoring (optional): earn a point for siding with the majority, or with the minority.'
   ],
   content: ['thisOrThat'],
@@ -104,9 +104,5 @@ export default {
       <div class="tot-bar" style="--pa:${pa}%"><span></span></div>
       <p class="commentary">${esc(commentary(r))}</p>
       <p class="tiny muted center">💬 Discuss: who wants to defend their pick?</p>`;
-  },
-
-  bot() {
-    return { vote: pick(['A', 'B']) };
   }
 };

@@ -1,24 +1,21 @@
-// Roast or Compliment — one player takes the hot seat; everyone else writes a
+// Roast or Compliment... one player takes the hot seat; everyone else writes a
 // roast or compliment. The hot-seat player can always skip their turn.
 import { esc, pick, randInt, shuffle, splitList } from '../js/utils.js';
 import { avatarHTML } from '../js/ui.js';
 
 const FALLBACK = {
-  roast: 'If {player} were a kitchen appliance, which one would they be — and why?',
+  roast: 'If {player} were a kitchen appliance, which one would they be... and why?',
   compliment: "What's something {player} is secretly amazing at?"
 };
-const BOT_LINES = {
-  roast: ['A toaster: warm, reliable, occasionally sets off alarms.', 'Their playlist has only one song, and it is on repeat.', 'Late to everything, including this roast.'],
-  compliment: ['They always make the group chat funnier.', 'The best listener I know.', 'Their laugh fixes bad days.']
-};
+
 const others = ctx => ctx.players.filter(p => p.id !== ctx.turn).map(p => p.id);
 
 export default {
   id: 'roast-compliment',
   title: 'Roast or Compliment',
   emoji: '🔥',
-  short: 'One friend in the hot seat. Everyone else writes a playful roast — or a compliment.',
-  description: 'Take turns in the hot seat while friends write roasts or compliments. Playful, never cruel — and anyone can skip the hot seat.',
+  short: 'One friend in the hot seat. Everyone else writes a playful roast... or a compliment.',
+  description: 'Take turns in the hot seat while friends write roasts or compliments. Playful, never cruel... and anyone can skip the hot seat.',
   category: 'Party',
   players: '3–12',
   minPlayers: 3,
@@ -84,7 +81,7 @@ export default {
       ${ctx.kit.guessForm({
         channel: 'vote', multiline: true, max: 120, button: 'Send',
         submitted: ctx.myVote,
-        placeholder: d.type === 'roast' ? 'Keep it playful — roast the vibe, not the person.' : 'Make their day…'
+        placeholder: d.type === 'roast' ? 'Keep it playful... roast the vibe, not the person.' : 'Make their day…'
       })}`;
   },
 
@@ -98,13 +95,13 @@ export default {
     return {
       result: { passed, answers, type: ctx.data.type, prompt: ctx.data.prompt },
       votesCast: answers.length,
-      history: { emoji: ctx.data.type === 'roast' ? '🔥' : '💖', text: `${ctx.name(ctx.turn)} — ${passed ? 'skipped' : `${answers.length} ${ctx.data.type}s`}` }
+      history: { emoji: ctx.data.type === 'roast' ? '🔥' : '💖', text: `${ctx.name(ctx.turn)}... ${passed ? 'skipped' : `${answers.length} ${ctx.data.type}s`}` }
     };
   },
 
   renderReveal(ctx) {
     const r = ctx.result || {};
-    if (r.passed) return ctx.kit.waiting(`${ctx.name(ctx.turn)} skipped the hot seat — totally fine! 🙌`);
+    if (r.passed) return ctx.kit.waiting(`${ctx.name(ctx.turn)} skipped the hot seat... totally fine! 🙌`);
     const fv = ctx.votes[ctx.turn];
     const fav = typeof fv === 'string' && fv.startsWith('fav:') ? fv.slice(4) : null;
     const best = r.awarded ? String(r.awarded).split('|')[0] : null;
@@ -125,16 +122,5 @@ export default {
           </div>
         </div>`).join('')}</div>`
         : '<p class="muted center">Nobody wrote anything this time 🦗</p>'}`;
-  },
-
-  bot(ctx, id) {
-    if (id === ctx.turn) return null;
-    return { vote: pick(BOT_LINES[ctx.data.type] || BOT_LINES.compliment), delay: 2000 + randInt(5000) };
-  },
-
-  botReveal(ctx, id) {
-    const answers = ctx.result?.answers || [];
-    if (id !== ctx.turn || !answers.length || String(ctx.votes[id] || '').startsWith('fav:')) return null;
-    return { vote: 'fav:' + pick(answers).id, delay: 2500 };
   }
 };

@@ -41,7 +41,7 @@ export function mountProfileForm(root, { title = 'How should your friends recogn
       <fieldset class="field photo-field"><legend>Profile photo <span class="muted">(optional)</span></legend>
         ${photo.enabled ? `
           <p class="consent tiny">${esc(CONSENT)}</p>
-          ${photo.local ? '<p class="tiny muted">Demo Mode: your photo stays in this browser tab and is never uploaded.</p>' : ''}
+          
           <div class="photo-actions">
             <label class="btn btn-ghost btn-sm">📷 <span data-pick-label>Choose photo</span>
               <input type="file" accept="image/jpeg,image/png,image/webp" data-file hidden>
@@ -131,7 +131,7 @@ export function mountProfileForm(root, { title = 'How should your friends recogn
 }
 
 // Turns the form result into the avatar stored in Firebase.
-// A failed upload never blocks joining — the emoji is used instead.
+// A failed upload never blocks joining... the emoji is used instead.
 export async function buildAvatar({ emoji, photoBlob, keepPhoto }, roomCode, uid) {
   if (!photoBlob) {
     if (keepPhoto) return { ...keepPhoto, value: emoji };
