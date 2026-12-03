@@ -735,3 +735,14 @@ main { padding-top: 32px; padding-bottom: 44px; }
 .ms-option { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; font-weight: 600; cursor: pointer; }
 .ms-option:hover { background: var(--soft); }
 .ms-all { margin-bottom: 4px; border-bottom: 1px solid var(--line); border-radius: 10px 10px 0 0; }
+
+/* ── Update 4: hero without the strip, roomier home game cards ── */
+.hero-full { padding-bottom: 80px; }
+
+.home-games [data-carousel-box] { margin-top: 34px; }
+.carousel { padding-top: 18px; padding-bottom: 34px; }
+.carousel .game-thumb { height: 185px; }
+.carousel .game-body { padding: 20px 20px 22px; gap: 10px; }
+@media (min-width: 900px) {
+  .carousel .game-thumb { height: 210px; }
+}

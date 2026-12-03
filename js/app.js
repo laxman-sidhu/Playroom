@@ -78,11 +78,11 @@ const heroArt = () => {
     <div class="orbit">${orbit.map((e, i) => `<span style="--i:${i};--n:${orbit.length}"><b>${e}</b></span>`).join('')}</div>
     <div class="phone">
       <div class="phone-top"><span class="live-dot"></span><span>Room <b>PLAY42</b></span><span class="phone-count">4 players</span></div>
-      <div class="phone-avatars">${[['🦊', 'Rahul'], ['🐼', 'Sam'], ['🐸', 'Priya'], ['🦄', 'Riya']].map(([e, n], i) =>
+      <div class="phone-avatars">${[['🦊', 'Laxi'], ['🐼', 'Sidhu'], ['🐸', 'Lucy'], ['🦄', 'Sam']].map(([e, n], i) =>
         `<span class="pa" style="--i:${i}"><span class="avatar avatar-sm">${e}</span><small>${n}</small></span>`).join('')}</div>
       <p class="tiny muted">Round 3 of 10 · Who's More Likely To?</p>
       <h3>Who would accidentally become famous?</h3>
-      <div class="result-bars">${[['🦊', 'Rahul', 62], ['🐼', 'Sam', 25], ['🐸', 'Priya', 13]].map(([e, n, p], i) => `
+      <div class="result-bars">${[['🦊', 'Laxi', 62], ['🐼', 'Sidhu', 25], ['🐸', 'Lucy', 13]].map(([e, n, p], i) => `
         <div class="result-row ${i === 0 ? 'top' : ''}" style="--pct:${p}%;--i:${i}">
           <div class="result-label"><span class="avatar avatar-sm">${e}</span><span>${n}</span></div>
           <div class="result-track"><div class="result-fill"></div></div>
@@ -90,8 +90,8 @@ const heroArt = () => {
         </div>`).join('')}</div>
       <div class="phone-reacts">${['😂', '🔥', '❤️', '💀', '😂'].map((e, i) => `<span style="--i:${i}">${e}</span>`).join('')}</div>
     </div>
-    <div class="hero-pop pop-a">👋 Riya joined</div>
-    <div class="hero-pop pop-b">🏆 Rahul takes the round!</div>
+    <div class="hero-pop pop-a">👋 Sam joined</div>
+    <div class="hero-pop pop-b">🏆 Laxi takes the round!</div>
   </div>`;
 };
 
@@ -195,7 +195,7 @@ function startCarousel(el) {
 
 function renderHome() {
   const cats = [{ id: '', emoji: '✨', text: 'Every game' }, ...GAME_CATEGORIES];
-  const tick = GAMES.map(g => `<span>${g.emoji} ${esc(g.title)}</span><i>✦</i>`).join('');
+  
   main().innerHTML = `
     <section class="hero-full" data-hero>
       <div class="hero-bg" aria-hidden="true"><i class="hero-grid"></i><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><i class="hero-spot"></i></div>
@@ -204,7 +204,7 @@ function renderHome() {
           <span class="eyebrow"><span class="live-dot"></span> Free party games for your group</span>
           <h1>
             <span class="h-line" style="--d:0">Your friends.</span>
-            <span class="h-line" style="--d:1"><span class="grad-wrap"><span class="grad">Your chaos.</span><svg class="squiggle" viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 13 Q 40 3, 77 11 T 151 11 T 225 11 T 297 9"/></svg></span></span>
+            <span class="h-line" style="--d:1"><span class="grad-wrap"><span class="grad">Your chaos.</span></span></span>
             <span class="h-line" style="--d:2">Your game.</span>
           </h1>
           <p class="lead">Bring your friends together for ridiculous questions, unexpected challenges, and unforgettable game nights.</p>
@@ -217,7 +217,7 @@ function renderHome() {
         </div>
         <div class="hero-art" aria-hidden="true">${heroArt()}</div>
       </div>
-      <div class="hero-ticker" aria-hidden="true"><div class="ticker-track">${tick}${tick}</div></div>
+      
     </section>
 
     <section class="section home-games" data-home-games>

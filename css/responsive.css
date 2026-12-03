@@ -202,3 +202,11 @@
   .hero-ticker { bottom: 34px; padding: 8px 0; font-size: .85rem; }
   .home-games [data-carousel-box] { margin-top: 14px; }
 }
+
+/* ── Update 4: phones ── */
+@media (max-width: 640px) {
+  .hero-full { padding-bottom: 56px; }
+  .home-games [data-carousel-box] { margin-top: 22px; }
+  .carousel .game-thumb { height: 165px; }
+  .carousel .game-body { padding: 16px 16px 18px; }
+}
