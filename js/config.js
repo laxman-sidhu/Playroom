@@ -39,7 +39,8 @@ export const CONFIG = {
     guessFriend:    "https://docs.google.com/spreadsheets/d/e/2PACX-1vSTBiG3LAxiETR-cuUOchWvsHm_JdQk7rFjwBMfq_668MK1GVLMbLgY18tJnaFwvES7teNg4N6rtM1A/pub?gid=1509789530&single=true&output=csv",
     thisOrThat:     "https://docs.google.com/spreadsheets/d/e/2PACX-1vSTBiG3LAxiETR-cuUOchWvsHm_JdQk7rFjwBMfq_668MK1GVLMbLgY18tJnaFwvES7teNg4N6rtM1A/pub?gid=697041295&single=true&output=csv",
     impostorWords:  "https://docs.google.com/spreadsheets/d/e/2PACX-1vSTBiG3LAxiETR-cuUOchWvsHm_JdQk7rFjwBMfq_668MK1GVLMbLgY18tJnaFwvES7teNg4N6rtM1A/pub?gid=677309554&single=true&output=csv",
-    roastCompliment:"https://docs.google.com/spreadsheets/d/e/2PACX-1vSTBiG3LAxiETR-cuUOchWvsHm_JdQk7rFjwBMfq_668MK1GVLMbLgY18tJnaFwvES7teNg4N6rtM1A/pub?gid=1179866518&single=true&output=csv"
+    roastCompliment:"https://docs.google.com/spreadsheets/d/e/2PACX-1vSTBiG3LAxiETR-cuUOchWvsHm_JdQk7rFjwBMfq_668MK1GVLMbLgY18tJnaFwvES7teNg4N6rtM1A/pub?gid=1179866518&single=true&output=csv",
+    funnyPrompts:   "https://docs.google.com/spreadsheets/d/e/2PACX-1vSTBiG3LAxiETR-cuUOchWvsHm_JdQk7rFjwBMfq_668MK1GVLMbLgY18tJnaFwvES7teNg4N6rtM1A/pub?gid=1384485364&single=true&output=csv"
   },
 
   // Optional: force the base URL used in invite links,

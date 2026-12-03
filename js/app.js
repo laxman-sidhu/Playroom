@@ -69,18 +69,31 @@ const STEPS = [
 const stepsHTML = () => `<div class="steps">${STEPS.map(([e, t, d], i) =>
   `<div class="step card"><span class="step-num">${i + 1}</span><span class="step-emoji">${e}</span><h3>${t}</h3><p>${d}</p></div>`).join('')}</div>`;
 
-const heroArt = () => `
-  <div class="hero-bubbles">${['🎡', '🗳️', '🎬', '😈', '🕵️', '🔥', '😂', '🍿'].map((e, i) => `<span style="--i:${i}">${e}</span>`).join('')}</div>
-  <div class="hero-card card">
-    <p class="tiny muted">Round 3 of 10 · Who's More Likely To?</p>
-    <h3>Who would accidentally become famous?</h3>
-    <div class="result-bars">${[['🦊', 'Rahul', 62], ['🐼', 'Sam', 25], ['🐸', 'Priya', 13]].map(([e, n, p], i) => `
-      <div class="result-row ${i === 0 ? 'top' : ''}" style="--pct:${p}%;--i:${i}">
-        <div class="result-label"><span class="avatar avatar-sm">${e}</span><span>${n}</span></div>
-        <div class="result-track"><div class="result-fill"></div></div>
-        <div class="result-num">${p}%</div>
-      </div>`).join('')}</div>
+// A little "live room" scene: a phone with a room in progress, orbiting game emojis
+// and pop-up moments. Purely decorative.
+const heroArt = () => {
+  const orbit = ['🎡', '🗳️', '🎬', '😈', '🕵️', '🔥', '🤣', '🍿'];
+  return `
+  <div class="hero-stage">
+    <div class="orbit">${orbit.map((e, i) => `<span style="--i:${i};--n:${orbit.length}"><b>${e}</b></span>`).join('')}</div>
+    <div class="phone">
+      <div class="phone-top"><span class="live-dot"></span><span>Room <b>PLAY42</b></span><span class="phone-count">4 players</span></div>
+      <div class="phone-avatars">${[['🦊', 'Rahul'], ['🐼', 'Sam'], ['🐸', 'Priya'], ['🦄', 'Riya']].map(([e, n], i) =>
+        `<span class="pa" style="--i:${i}"><span class="avatar avatar-sm">${e}</span><small>${n}</small></span>`).join('')}</div>
+      <p class="tiny muted">Round 3 of 10 · Who's More Likely To?</p>
+      <h3>Who would accidentally become famous?</h3>
+      <div class="result-bars">${[['🦊', 'Rahul', 62], ['🐼', 'Sam', 25], ['🐸', 'Priya', 13]].map(([e, n, p], i) => `
+        <div class="result-row ${i === 0 ? 'top' : ''}" style="--pct:${p}%;--i:${i}">
+          <div class="result-label"><span class="avatar avatar-sm">${e}</span><span>${n}</span></div>
+          <div class="result-track"><div class="result-fill"></div></div>
+          <div class="result-num">${p}%</div>
+        </div>`).join('')}</div>
+      <div class="phone-reacts">${['😂', '🔥', '❤️', '💀', '😂'].map((e, i) => `<span style="--i:${i}">${e}</span>`).join('')}</div>
+    </div>
+    <div class="hero-pop pop-a">👋 Riya joined</div>
+    <div class="hero-pop pop-b">🏆 Rahul takes the round!</div>
   </div>`;
+};
 
 // ── Home carousel ───────────────────────────────────────────
 function carouselHTML(list) {
@@ -93,7 +106,9 @@ function carouselHTML(list) {
     </div>`;
 }
 
-// Slow right-to-left drift. Pauses while the visitor hovers, touches, scrolls or tabs into it.
+// Continuous right-to-left drift that keeps running on hover.
+// Dragging (mouse), swiping (touch), sideways scrolling or tabbing into it
+// hands control to the visitor; the drift resumes a moment after they stop.
 function startCarousel(el) {
   carouselStop?.();
   carouselStop = null;
@@ -101,15 +116,23 @@ function startCarousel(el) {
   const first = el.querySelector('.carousel-track > .game-card');
   const dup = el.querySelector('.carousel-dup > .game-card');
   if (!first || !dup) return;
-  const speed = 38; // pixels per second
+  const speed = 40; // pixels per second
+  const loopAt = () => dup.offsetLeft - first.offsetLeft;
   let pos = el.scrollLeft, paused = false, resumeTimer = null, last = performance.now(), raf = 0;
+  let drag = null, moved = false;
+
+  const wrap = v => {
+    const L = loopAt();
+    if (L <= 0) return v;
+    while (v >= L) v -= L;
+    while (v < 0) v += L;
+    return v;
+  };
   const frame = now => {
     const dt = Math.min(64, now - last);
     last = now;
     if (!paused && !document.hidden) {
-      const loopAt = dup.offsetLeft - first.offsetLeft;
-      pos += (speed * dt) / 1000;
-      if (loopAt > 0 && pos >= loopAt) pos -= loopAt;
+      pos = wrap(pos + (speed * dt) / 1000);
       el.scrollLeft = pos;
     }
     raf = requestAnimationFrame(frame);
@@ -117,35 +140,73 @@ function startCarousel(el) {
   const pause = () => { paused = true; clearTimeout(resumeTimer); };
   const resume = (ms = 2500) => {
     clearTimeout(resumeTimer);
-    resumeTimer = setTimeout(() => { pos = el.scrollLeft; paused = false; }, ms);
+    resumeTimer = setTimeout(() => { pos = wrap(el.scrollLeft); el.scrollLeft = pos; paused = false; }, ms);
   };
-  const handlers = [
-    ['pointerenter', e => { if (e.pointerType === 'mouse') pause(); }],
-    ['pointerleave', e => { if (e.pointerType === 'mouse') resume(300); }],
-    ['touchstart', pause],
-    ['touchend', () => resume()],
-    ['wheel', () => { pause(); resume(); }],
-    ['focusin', pause],
-    ['focusout', () => resume(300)]
+
+  const onDown = e => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    pause();
+    drag = { x: e.clientX, left: el.scrollLeft };
+    moved = false;
+  };
+  const onMove = e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x;
+    if (!moved && Math.abs(dx) < 6) return;
+    moved = true;
+    el.classList.add('dragging');
+    let next = drag.left - dx;
+    const L = loopAt();
+    if (L > 0 && next < 0) { next += L; drag.left += L; }
+    if (L > 0 && next >= L) { next -= L; drag.left -= L; }
+    el.scrollLeft = next;
+  };
+  const onUp = () => {
+    if (!drag) return;
+    drag = null;
+    el.classList.remove('dragging');
+    resume();
+  };
+  const onClick = e => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } };
+  const onWheel = e => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { pause(); resume(); } };
+
+  // [target, event, handler, capture, passive]
+  const listeners = [
+    [el, 'pointerdown', onDown],
+    [window, 'pointermove', onMove],
+    [window, 'pointerup', onUp],
+    [window, 'pointercancel', onUp],
+    [el, 'click', onClick, true],
+    [el, 'dragstart', e => e.preventDefault()],
+    [el, 'touchstart', pause, false, true],
+    [el, 'touchend', () => resume(), false, true],
+    [el, 'wheel', onWheel, false, true],
+    [el, 'focusin', pause],
+    [el, 'focusout', () => resume(300)]
   ];
-  handlers.forEach(([ev, fn]) => el.addEventListener(ev, fn, { passive: true }));
+  listeners.forEach(([t, ev, fn, capture = false, passive = false]) => t.addEventListener(ev, fn, { capture, passive }));
   raf = requestAnimationFrame(frame);
   carouselStop = () => {
     cancelAnimationFrame(raf);
     clearTimeout(resumeTimer);
-    handlers.forEach(([ev, fn]) => el.removeEventListener(ev, fn));
+    listeners.forEach(([t, ev, fn, capture = false]) => t.removeEventListener(ev, fn, { capture }));
   };
 }
 
 function renderHome() {
   const cats = [{ id: '', emoji: '✨', text: 'Every game' }, ...GAME_CATEGORIES];
+  const tick = GAMES.map(g => `<span>${g.emoji} ${esc(g.title)}</span><i>✦</i>`).join('');
   main().innerHTML = `
-    <section class="hero-full">
-      <div class="hero-bg" aria-hidden="true"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i></div>
+    <section class="hero-full" data-hero>
+      <div class="hero-bg" aria-hidden="true"><i class="hero-grid"></i><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><i class="hero-spot"></i></div>
       <div class="hero-inner">
         <div class="hero-text">
-          <span class="eyebrow">🎉 Free multiplayer party games</span>
-          <h1>Your friends.<br><span class="grad">Your chaos.</span><br>Your game.</h1>
+          <span class="eyebrow"><span class="live-dot"></span> Free party games for your group</span>
+          <h1>
+            <span class="h-line" style="--d:0">Your friends.</span>
+            <span class="h-line" style="--d:1"><span class="grad-wrap"><span class="grad">Your chaos.</span><svg class="squiggle" viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 13 Q 40 3, 77 11 T 151 11 T 225 11 T 297 9"/></svg></span></span>
+            <span class="h-line" style="--d:2">Your game.</span>
+          </h1>
           <p class="lead">Bring your friends together for ridiculous questions, unexpected challenges, and unforgettable game nights.</p>
           <div class="hero-cta">
             <button type="button" class="btn btn-primary btn-lg" data-scroll-games>Explore Games</button>
@@ -156,7 +217,7 @@ function renderHome() {
         </div>
         <div class="hero-art" aria-hidden="true">${heroArt()}</div>
       </div>
-      <button type="button" class="scroll-cue" data-scroll-games>Scroll<span aria-hidden="true">↓</span></button>
+      <div class="hero-ticker" aria-hidden="true"><div class="ticker-track">${tick}${tick}</div></div>
     </section>
 
     <section class="section home-games" data-home-games>
@@ -196,6 +257,19 @@ function renderHome() {
   });
   main().querySelectorAll('[data-scroll-games]').forEach(b =>
     b.addEventListener('click', () => $('[data-home-games]')?.scrollIntoView({ behavior: 'smooth', block: 'start' })));
+
+  // Soft spotlight that follows the mouse across the hero.
+  const hero = main().querySelector('[data-hero]');
+  let spotRaf = 0;
+  hero.addEventListener('pointermove', e => {
+    if (spotRaf || e.pointerType !== 'mouse') return;
+    spotRaf = requestAnimationFrame(() => {
+      spotRaf = 0;
+      const r = hero.getBoundingClientRect();
+      hero.style.setProperty('--mx', `${e.clientX - r.left}px`);
+      hero.style.setProperty('--my', `${e.clientY - r.top}px`);
+    });
+  });
 
   onLeave(() => { carouselStop?.(); carouselStop = null; });
 }
@@ -630,6 +704,8 @@ function optionText(o, v) {
   return (o.choices || []).find(([val]) => String(val) === String(v))?.[1] ?? String(v);
 }
 
+let catOpen = false;   // keeps the dropdown open while the host ticks several categories
+
 function categoriesField(mod, selected) {
   const sheet = mod.categorySheet;
   const cats = catCache[sheet];
@@ -638,8 +714,21 @@ function categoriesField(mod, selected) {
   if (err) inner = `<p class="tiny muted">Couldn't load categories: ${esc(err)} <button type="button" class="btn btn-ghost btn-sm" data-cat-retry>Retry</button></p>`;
   else if (!cats) inner = '<p class="tiny muted">Loading categories…</p>';
   else if (!cats.length) inner = "<p class=\"tiny muted\">This game's sheet tab has no values in its Category column, so every question is used.</p>";
-  else inner = `<div class="chip-row">${cats.map(c => `<button type="button" class="chip-toggle" aria-pressed="${selected.includes(c)}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>`;
-  return `<fieldset class="field"><legend>Categories <span class="tiny muted">(none selected = all)</span></legend>${inner}</fieldset>`;
+  else {
+    const chosen = selected.filter(c => cats.includes(c));
+    const label = !chosen.length ? 'All categories'
+      : chosen.length <= 2 ? chosen.join(', ')
+      : `${chosen.slice(0, 2).join(', ')} +${chosen.length - 2}`;
+    inner = `
+      <details class="multi-select" ${catOpen ? 'open' : ''}>
+        <summary><span class="ms-label">${esc(label)}</span><span class="ms-caret" aria-hidden="true">▾</span></summary>
+        <div class="ms-panel" role="group" aria-label="Categories">
+          <label class="ms-option ms-all"><input type="checkbox" data-cat-all ${chosen.length ? '' : 'checked'}> All categories</label>
+          ${cats.map(c => `<label class="ms-option"><input type="checkbox" data-cat-check value="${esc(c)}" ${chosen.includes(c) ? 'checked' : ''}> ${esc(c)}</label>`).join('')}
+        </div>
+      </details>`;
+  }
+  return `<div class="field"><span>Categories</span>${inner}</div>`;
 }
 
 function settingsHTML(s, mod) {
@@ -748,7 +837,14 @@ function bindRoom(el) {
     if (!session || t.closest('[data-game]')) return;
     const s = session;
     try {
-      if (t.matches('[data-set="game"]')) {
+      if (t.matches('[data-cat-check]')) {
+        const panel = t.closest('.ms-panel');
+        const next = [...panel.querySelectorAll('[data-cat-check]:checked')].map(x => x.value);
+        await s.updateSettings({ categories: next.length ? next : null });
+      } else if (t.matches('[data-cat-all]')) {
+        if (t.checked) await s.updateSettings({ categories: null });
+        else t.checked = true;   // pick a category instead of unticking "All"
+      } else if (t.matches('[data-set="game"]')) {
         await s.setGame(t.value);
       } else if (t.matches('[data-set="rounds"]')) {
         await s.updateSettings({ totalRounds: clamp(Math.round(+t.value || 1), 1, L.maxRounds) });
@@ -879,6 +975,13 @@ function boot() {
     const qs = params.toString();
     history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + '#/join/' + code);
   }
+
+  document.addEventListener('toggle', e => {
+    if (e.target.matches?.('details.multi-select')) catOpen = e.target.open;
+  }, true);
+  document.addEventListener('click', e => {
+    document.querySelectorAll('details.multi-select[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; });
+  });
 
   window.addEventListener('offline', () => banner("You're offline. Playroom will reconnect when your internet is back.", { type: 'warn' }));
   window.addEventListener('online', () => { if (!session || session.connected) banner(null); });
