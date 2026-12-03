@@ -59,7 +59,7 @@ async function fetchText(url, ms = 9000) {
 }
 
 export async function loadSheet(key, { refresh = false } = {}) {
-  if (!(key in CONFIG.sheets)) throw new Error('Unknown game content: ' + key);
+  if (!(key in CONFIG.sheets)) throw new Error("This game's content isn't set up yet.");
   if (!refresh && mem.has(key)) return mem.get(key);
   if (inflight.has(key)) return inflight.get(key);
 

@@ -1,4 +1,4 @@
-// Player profile: nickname, emoji avatar and the optional, consented photo.
+// Player profile: nickname, emoji avatar (pick one or type any emoji) and an optional photo.
 import { esc, EMOJIS, pick, lsGet, lsSet, friendlyError } from './utils.js';
 import { avatarHTML, toast } from './ui.js';
 import { photoStatus, validatePhoto, processPhoto, uploadPhoto, blobToDataURL } from './storage.js';
@@ -9,9 +9,19 @@ export function cleanNickname(s) {
   return String(s || '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20);
 }
 
+// Returns the first emoji in a string (skin tones, flags and combined emoji included), or null.
+export function firstEmoji(s) {
+  const str = String(s || '').trim();
+  if (!str) return null;
+  const parts = typeof Intl !== 'undefined' && Intl.Segmenter
+    ? [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(str)].map(x => x.segment)
+    : Array.from(str);
+  const found = parts.find(x => /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(x));
+  return found && found.length <= 16 ? found : null;
+}
+
 export function savedProfile() {
-  const emoji = lsGet('emoji');
-  return { nickname: lsGet('nickname', ''), emoji: EMOJIS.includes(emoji) ? emoji : pick(EMOJIS) };
+  return { nickname: lsGet('nickname', ''), emoji: firstEmoji(lsGet('emoji')) || pick(EMOJIS) };
 }
 
 // initial: { nickname, avatar } when editing an existing profile in the lobby.
@@ -20,16 +30,17 @@ export function mountProfileForm(root, { title = 'How should your friends recogn
   const saved = savedProfile();
   const photo = photoStatus();
   const state = {
-    emoji: initial?.avatar?.value || saved.emoji,
+    emoji: firstEmoji(initial?.avatar?.value) || saved.emoji,
     blob: null,
     preview: initial?.avatar?.type === 'photo' ? initial.avatar.url : null,
     keep: initial?.avatar?.type === 'photo' ? initial.avatar : null
   };
+  const isPreset = e => EMOJIS.includes(e);
 
   root.innerHTML = `
     <form class="card profile-form" novalidate>
       <h2>${esc(title)}</h2>
-      ${roomCode ? `<p class="muted">Room <strong class="code">${esc(roomCode)}</strong></p>` : ''}
+      ${roomCode ? `<p class="muted center">Room <strong class="code">${esc(roomCode)}</strong></p>` : ''}
       <div class="profile-preview" data-preview></div>
       <label class="field"><span>Nickname</span>
         <input name="nickname" maxlength="20" required autocomplete="nickname" placeholder="e.g. Lax" value="${esc(initial?.nickname || saved.nickname)}">
@@ -37,18 +48,21 @@ export function mountProfileForm(root, { title = 'How should your friends recogn
       <fieldset class="field"><legend>Emoji avatar</legend>
         <div class="emoji-grid">${EMOJIS.map(e =>
           `<button type="button" class="emoji-btn" data-emoji="${e}" aria-pressed="${e === state.emoji}">${e}</button>`).join('')}</div>
+        <label class="emoji-custom">
+          <span>Or use any emoji</span>
+          <input data-custom-emoji autocomplete="off" maxlength="16" placeholder="Type or paste one 😎" aria-label="Custom emoji" value="${isPreset(state.emoji) ? '' : esc(state.emoji)}">
+        </label>
+        <p class="tiny form-hint" data-emoji-msg></p>
       </fieldset>
       <fieldset class="field photo-field"><legend>Profile photo <span class="muted">(optional)</span></legend>
         ${photo.enabled ? `
           <p class="consent tiny">${esc(CONSENT)}</p>
-          
           <div class="photo-actions">
             <label class="btn btn-ghost btn-sm">📷 <span data-pick-label>Choose photo</span>
               <input type="file" accept="image/jpeg,image/png,image/webp" data-file hidden>
             </label>
             <button type="button" class="btn btn-ghost btn-sm" data-remove hidden>Remove photo</button>
           </div>
-          <label class="check tiny" data-consent-row hidden><input type="checkbox" data-consent> I agree to use this photo in this room only.</label>
           <p class="tiny muted" data-photo-msg></p>`
         : `<p class="tiny muted">${esc(photo.reason)}</p>`}
       </fieldset>
@@ -59,10 +73,12 @@ export function mountProfileForm(root, { title = 'How should your friends recogn
   const form = root.querySelector('form');
   const q = s => form.querySelector(s);
   const fileInput = q('[data-file]');
+  const custom = q('[data-custom-emoji]');
   const submitBtn = q('button[type=submit]');
 
   const setMsg = (m, bad = false) => { const el = q('[data-photo-msg]'); if (el) { el.textContent = m; el.classList.toggle('bad', bad); } };
   const showErr = m => { q('[data-error]').textContent = m || ''; };
+  const emojiMsg = (m, bad = false) => { const el = q('[data-emoji-msg]'); el.textContent = m; el.classList.toggle('bad', bad); };
 
   function refresh() {
     const avatar = state.preview ? { type: 'photo', url: state.preview, value: state.emoji } : { type: 'emoji', value: state.emoji };
@@ -70,13 +86,14 @@ export function mountProfileForm(root, { title = 'How should your friends recogn
     const has = !!state.preview;
     const rm = q('[data-remove]'); if (rm) rm.hidden = !has;
     const lbl = q('[data-pick-label]'); if (lbl) lbl.textContent = has ? 'Change photo' : 'Choose photo';
-    const cr = q('[data-consent-row]'); if (cr) cr.hidden = !state.blob;
   }
 
   form.addEventListener('click', e => {
     const b = e.target.closest('.emoji-btn');
     if (b) {
       state.emoji = b.dataset.emoji;
+      custom.value = '';
+      emojiMsg('');
       form.querySelectorAll('.emoji-btn').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
       refresh();
     }
@@ -85,6 +102,17 @@ export function mountProfileForm(root, { title = 'How should your friends recogn
       setMsg('Photo removed. Your emoji will be used.');
       refresh();
     }
+  });
+
+  custom.addEventListener('input', () => {
+    const val = custom.value.trim();
+    if (!val) { emojiMsg(''); return; }
+    const e = firstEmoji(val);
+    if (!e) { emojiMsg("That doesn't look like an emoji.", true); return; }
+    emojiMsg('');
+    state.emoji = e;
+    form.querySelectorAll('.emoji-btn').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.emoji === e)));
+    refresh();
   });
 
   fileInput?.addEventListener('change', async () => {
@@ -98,7 +126,7 @@ export function mountProfileForm(root, { title = 'How should your friends recogn
       state.blob = await processPhoto(file);
       state.preview = await blobToDataURL(state.blob);
       state.keep = null;
-      setMsg(`Ready · ${Math.round(state.blob.size / 1024)} KB, cropped to 400×400. Not uploaded until you continue.`);
+      setMsg(`Ready · ${Math.round(state.blob.size / 1024)} KB, cropped to 400×400. Uploaded when you continue.`);
     } catch (e) {
       state.blob = null; state.preview = state.keep?.url || null;
       setMsg(e.message, true);
@@ -111,7 +139,6 @@ export function mountProfileForm(root, { title = 'How should your friends recogn
     showErr('');
     const nickname = cleanNickname(form.nickname.value);
     if (!nickname) return showErr('Please enter a nickname.');
-    if (state.blob && !q('[data-consent]')?.checked) return showErr('Please tick the box to agree to use your photo, or remove it.');
     lsSet('nickname', nickname);
     lsSet('emoji', state.emoji);
     submitBtn.disabled = true;
@@ -130,8 +157,8 @@ export function mountProfileForm(root, { title = 'How should your friends recogn
   return { form };
 }
 
-// Turns the form result into the avatar stored in Firebase.
-// A failed upload never blocks joining... the emoji is used instead.
+// Turns the form result into the avatar stored in the room.
+// A failed upload never blocks joining: the emoji is used instead.
 export async function buildAvatar({ emoji, photoBlob, keepPhoto }, roomCode, uid) {
   if (!photoBlob) {
     if (keepPhoto) return { ...keepPhoto, value: emoji };

@@ -43,10 +43,11 @@ import guessFriend from '../games/guess-friend.js';
 import roastCompliment from '../games/roast-compliment.js';
 import thisOrThat from '../games/this-or-that.js';
 import impostor from '../games/impostor.js';
+import funnyAnswer from '../games/funny-answer.js';
 
 const L = CONFIG.limits;
 
-export const GAMES = [mostLikely, wheel, movieBattle, truthDare, guessFriend, roastCompliment, thisOrThat, impostor];
+export const GAMES = [mostLikely, funnyAnswer, wheel, movieBattle, truthDare, guessFriend, roastCompliment, thisOrThat, impostor];
 export const getGame = id => GAMES.find(g => g.id === id) || GAMES[0];
 
 export const GAME_CATEGORIES = [
@@ -232,7 +233,7 @@ export class GameRunner {
     this.tickBusy = false;
     this.gameKey = null;
     this.startedRound = 0;
-    this.revealedRound = 0;
+    this.revealedRound = 0; this.finalizedRound = 0;
     this.setupStarted = false;
     this.celebrated = false;
 
@@ -281,7 +282,7 @@ export class GameRunner {
     if (g?.startedAt && g.startedAt !== this.gameKey) {
       this.gameKey = g.startedAt;
       this.startedRound = 0;
-      this.revealedRound = 0;
+      this.revealedRound = 0; this.finalizedRound = 0;
       this.setupStarted = false;
       this.celebrated = false;
       this.viewKey = null;
@@ -399,12 +400,16 @@ export class GameRunner {
     } else if (g.phase === 'play' && this.revealedRound < g.round) {
       const ready = this.mod.ready ? this.mod.ready(ctx) : this.defaultReady(ctx);
       if (timeUp || ready) action = 'reveal';
+    } else if (g.phase === 'reveal' && this.mod.finalize && g.result && !g.result.final && this.finalizedRound < g.round) {
+      const voteUp = g.result.voteEndsAt && db.now() >= g.result.voteEndsAt;
+      if (voteUp || this.mod.revealReady?.(ctx)) action = 'finalize';
     }
     if (!action) return;
 
     await this.runHost(async () => {
       if (action === 'setup') await this.startSetup();
       else if (action === 'next') await this.nextRound();
+      else if (action === 'finalize') await this.finalize();
       else await this.doReveal();
     });
   }
@@ -487,6 +492,8 @@ export class GameRunner {
       'stats/votes': (st.votes || 0) + votesCast
     };
     if (ctx.freshCount()) upd['game/used'] = clean(ctx.usedIds());
+    if (res.hostOnly !== undefined) upd.hostOnly = clean(res.hostOnly);
+    if (res.secret !== undefined) upd.secret = clean(res.secret);
     for (const [id, d] of Object.entries(deltas)) if (d) upd[`scores/${id}`] = (this.scores[id] || 0) + d;
     for (const [id, n] of Object.entries(res.voted || {})) upd[`stats/voted/${id}`] = (st.voted?.[id] || 0) + n;
     for (const [id, n] of Object.entries(this.chaosCounts)) upd[`stats/chaos/${id}`] = (st.chaos?.[id] || 0) + n;
@@ -497,6 +504,22 @@ export class GameRunner {
     await db.update(this.s.path(), upd);
     this.chaosCounts = {};
     this.revealedRound = g.round;
+  }
+
+  // Second step of the reveal for games with a voting stage (e.g. Funniest Answer).
+  async finalize() {
+    const g = this.game;
+    const ctx = await this.hostCtx(g.round);
+    const res = (await this.mod.finalize(ctx)) || {};
+    const st = this.stats || {};
+    const upd = { 'game/result/final': true, 'game/result/voteEndsAt': null, 'roomInfo/lastActivityAt': db.TS() };
+    for (const [k, v] of Object.entries(res.result || {})) upd[`game/result/${k}`] = clean(v);
+    for (const [id, d] of Object.entries(res.scores || {})) if (d) upd[`scores/${id}`] = (this.scores[id] || 0) + d;
+    if (res.votesCast) upd['stats/votes'] = (st.votes || 0) + res.votesCast;
+    for (const [id, n] of Object.entries(res.voted || {})) upd[`stats/voted/${id}`] = (st.voted?.[id] || 0) + n;
+    if (res.history) upd[`history/r${g.round}`] = clean({ round: g.round, game: this.mod.id, ...res.history });
+    await db.update(this.s.path(), upd);
+    this.finalizedRound = g.round;
   }
 
   async finish(note = null) {
@@ -540,11 +563,16 @@ export class GameRunner {
   async hostAction(a) {
     if (a === 'end-room') return this.hooks.onEndRoom?.();
     if (!this.s.isHost) return;
+    if (['reveal', 'skip', 'start-now', 'finalize'].includes(a)) {
+      const waiting = this.pendingNames(this.ctx());
+      if (waiting.length && !(await confirmDialog({ title: 'Not everyone is done', body: `Still waiting for: ${waiting.join(', ')}. Continue anyway?`, ok: 'Continue' }))) return;
+    }
     if (a === 'end-game' && !(await confirmDialog({ title: 'End this game?', body: 'Everyone will jump to the final results.', ok: 'End game' }))) return;
     await this.runHost(async () => {
       const g = this.game || {};
       if (a === 'reveal' && g.phase === 'play' && this.revealedRound < g.round) await this.doReveal();
       else if ((a === 'next' && g.phase === 'reveal') || (a === 'skip' && g.phase === 'play') || (a === 'start-now' && g.phase === 'setup')) await this.nextRound();
+      else if (a === 'finalize' && g.phase === 'reveal' && this.finalizedRound < g.round) await this.finalize();
       else if (a === 'end-game') await this.finish();
       else if (a === 'rematch') await startGame(this.s);
       else if (a === 'lobby') await this.toLobby();
@@ -570,6 +598,15 @@ export class GameRunner {
     } catch (e) { toast(friendlyError(e), 'error'); }
   }
 
+  async kick(id) {
+    if (!this.s.isHost || id === this.s.uid) return;
+    const name = this.s.name(id);
+    const ok = await confirmDialog({ title: `Remove ${name}?`, body: `${name} will be removed from the room and can rejoin with the code.`, ok: 'Remove', danger: true });
+    if (!ok) return;
+    try { await db.remove(this.s.path(`players/${id}`)); toast(`${name} was removed.`); }
+    catch (e) { toast(friendlyError(e), 'error'); }
+  }
+
   async react(e) {
     if (!REACTIONS.includes(e)) return;
     if (!this.canReact()) { toast('Easy there! One reaction at a time.', 'info', 1500); return; }
@@ -590,13 +627,14 @@ export class GameRunner {
   }
 
   handleClick(e) {
-    const t = e.target.closest('[data-vote],[data-react],[data-award],[data-host],[data-sound]');
+    const t = e.target.closest('[data-vote],[data-react],[data-award],[data-host],[data-sound],[data-kick]');
     if (!t || !this.el.contains(t) || t.disabled) return;
     if (t.dataset.sound !== undefined) {
       setSound(!soundEnabled());
       t.textContent = soundEnabled() ? '🔊' : '🔇';
       return;
     }
+    if (t.dataset.kick) return this.kick(t.dataset.kick);
     if (t.dataset.react) return this.react(t.dataset.react);
     if (t.dataset.vote !== undefined) return this.vote(t.dataset.vote);
     if (t.dataset.award) return this.award(t.dataset.award);
@@ -650,6 +688,7 @@ export class GameRunner {
         </div>
         <div class="chaos-banner" data-chaos hidden>🌀 Chaos round... points doubled!</div>
         <div class="rivalry" data-rivalry hidden></div>
+        <div class="status-strip" data-status hidden></div>
         <div class="game-stage card" data-stage></div>
         <div class="reaction-bar" role="group" aria-label="Reactions">${REACTIONS.map(e =>
           `<button class="react-btn" data-react="${e}" aria-label="React ${e}">${e}</button>`).join('')}</div>
@@ -742,12 +781,23 @@ export class GameRunner {
       : g.round ? `Round ${g.round} of ${g.total}` : 'Starting…';
 
     const prog = q('[data-progress]');
-    if (g.phase === 'play' || g.phase === 'setup') {
-      const ids = this.eligibleIds(ctx);
-      const done = ids.filter(id => ctx.votes[id] != null).length;
-      prog.hidden = ids.length <= 1;
-      prog.textContent = `${done}/${ids.length} ${this.mod.progressLabel || 'answered'}`;
-    } else prog.hidden = true;
+    const strip = q('[data-status]');
+    const status = this.statusList(ctx);
+    if (status && status.length) {
+      const done = status.filter(x => x.done).length;
+      prog.hidden = false;
+      prog.textContent = `${done}/${status.length} ${g.phase === 'reveal' ? 'voted' : (this.mod.progressLabel || 'answered')}`;
+      strip.hidden = false;
+      setHTML(strip, status.map(x => {
+        const me = x.id === ctx.uid;
+        const kick = ctx.isHost && !x.done && !me
+          ? `<button class="kick-btn" data-kick="${esc(x.id)}" title="Remove from room" aria-label="Remove ${esc(ctx.name(x.id))}">✕</button>` : '';
+        return `<span class="status-chip ${x.done ? 'done' : 'waiting'}">${avatarHTML(ctx.player(x.id), 'sm')}<span>${esc(me ? 'You' : ctx.name(x.id))}</span><b>${x.done ? '✓' : '…'}</b>${kick}</span>`;
+      }).join(''));
+    } else {
+      prog.hidden = true;
+      strip.hidden = true;
+    }
 
     const tk = (g.phase === 'play' || g.phase === 'setup') && g.endsAt ? `${g.startedAt}:${g.round}:${g.phase}:${g.endsAt}` : null;
     if (tk !== this.timerKey) {
@@ -772,16 +822,30 @@ export class GameRunner {
     setHTML(q('[data-scores]'), leaderboardHTML(this.ranking(ctx)));
   }
 
+  // Who still needs to answer or vote right now (null when nobody is waited on).
+  statusList(ctx) {
+    const g = ctx.game || {};
+    if (g.phase === 'play' || g.phase === 'setup') return this.eligibleIds(ctx).map(id => ({ id, done: ctx.votes[id] != null }));
+    if (g.phase === 'reveal' && this.mod.revealStatus) return this.mod.revealStatus(ctx);
+    return null;
+  }
+
+  pendingNames(ctx) {
+    return (this.statusList(ctx) || []).filter(x => !x.done).map(x => ctx.name(x.id));
+  }
+
   hostBarHTML(ctx) {
     const g = ctx.game || {};
     if (!ctx.isHost) {
-      return g.phase === 'reveal' ? '<p class="muted tiny center">Waiting for the host to continue…</p>' : '';
+      return g.phase === 'reveal' && (!this.mod.finalize || g.result?.final) ? '<p class="muted tiny center">Waiting for the host to continue…</p>' : '';
     }
     const b = (act, label, cls = 'btn-ghost') => `<button class="btn ${cls}" data-host="${act}">${label}</button>`;
     switch (g.phase) {
       case 'setup': return b('start-now', 'Start now ▶', 'btn-primary') + b('end-game', 'End game');
       case 'play': return b('reveal', 'Reveal now 👀') + b('skip', 'Skip ⏭') + b('end-game', 'End game');
-      case 'reveal': return b('next', g.round >= g.total ? 'See final results 🏁' : 'Next round ▶', 'btn-primary') + b('end-game', 'End game');
+      case 'reveal':
+        if (this.mod.finalize && !g.result?.final) return b('finalize', 'Show results 🏁', 'btn-primary') + b('end-game', 'End game');
+        return b('next', g.round >= g.total ? 'See final results 🏁' : 'Next round ▶', 'btn-primary') + b('end-game', 'End game');
       default: return '';
     }
   }

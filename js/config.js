@@ -30,16 +30,16 @@ export const CONFIG = {
 
   // Google Sheets → File → Share → Publish to web → (tab) → CSV
   sheets: {
-    mostLikely:     "YOUR_CSV_URL",
-    wheelTasks:     "YOUR_CSV_URL",
-    movieEmoji:     "YOUR_CSV_URL",
-    movieClues:     "YOUR_CSV_URL",
-    movieRapidFire: "YOUR_CSV_URL",
-    truthDare:      "YOUR_CSV_URL",
-    guessFriend:    "YOUR_CSV_URL",
-    thisOrThat:     "YOUR_CSV_URL",
-    impostorWords:  "YOUR_CSV_URL",
-    roastCompliment:"YOUR_CSV_URL"
+    mostLikely:     "https://docs.google.com/spreadsheets/d/e/2PACX-1vSTBiG3LAxiETR-cuUOchWvsHm_JdQk7rFjwBMfq_668MK1GVLMbLgY18tJnaFwvES7teNg4N6rtM1A/pub?gid=976888082&single=true&output=csv",
+    wheelTasks:     "https://docs.google.com/spreadsheets/d/e/2PACX-1vSTBiG3LAxiETR-cuUOchWvsHm_JdQk7rFjwBMfq_668MK1GVLMbLgY18tJnaFwvES7teNg4N6rtM1A/pub?gid=245271780&single=true&output=csv",
+    movieEmoji:     "https://docs.google.com/spreadsheets/d/e/2PACX-1vSTBiG3LAxiETR-cuUOchWvsHm_JdQk7rFjwBMfq_668MK1GVLMbLgY18tJnaFwvES7teNg4N6rtM1A/pub?gid=1496607246&single=true&output=csv",
+    movieClues:     "https://docs.google.com/spreadsheets/d/e/2PACX-1vSTBiG3LAxiETR-cuUOchWvsHm_JdQk7rFjwBMfq_668MK1GVLMbLgY18tJnaFwvES7teNg4N6rtM1A/pub?gid=1686527818&single=true&output=csv",
+    movieRapidFire: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSTBiG3LAxiETR-cuUOchWvsHm_JdQk7rFjwBMfq_668MK1GVLMbLgY18tJnaFwvES7teNg4N6rtM1A/pub?gid=245105146&single=true&output=csv",
+    truthDare:      "https://docs.google.com/spreadsheets/d/e/2PACX-1vSTBiG3LAxiETR-cuUOchWvsHm_JdQk7rFjwBMfq_668MK1GVLMbLgY18tJnaFwvES7teNg4N6rtM1A/pub?gid=560867992&single=true&output=csv",
+    guessFriend:    "https://docs.google.com/spreadsheets/d/e/2PACX-1vSTBiG3LAxiETR-cuUOchWvsHm_JdQk7rFjwBMfq_668MK1GVLMbLgY18tJnaFwvES7teNg4N6rtM1A/pub?gid=1509789530&single=true&output=csv",
+    thisOrThat:     "https://docs.google.com/spreadsheets/d/e/2PACX-1vSTBiG3LAxiETR-cuUOchWvsHm_JdQk7rFjwBMfq_668MK1GVLMbLgY18tJnaFwvES7teNg4N6rtM1A/pub?gid=697041295&single=true&output=csv",
+    impostorWords:  "https://docs.google.com/spreadsheets/d/e/2PACX-1vSTBiG3LAxiETR-cuUOchWvsHm_JdQk7rFjwBMfq_668MK1GVLMbLgY18tJnaFwvES7teNg4N6rtM1A/pub?gid=677309554&single=true&output=csv",
+    roastCompliment:"https://docs.google.com/spreadsheets/d/e/2PACX-1vSTBiG3LAxiETR-cuUOchWvsHm_JdQk7rFjwBMfq_668MK1GVLMbLgY18tJnaFwvES7teNg4N6rtM1A/pub?gid=1179866518&single=true&output=csv"
   },
 
   // Optional: force the base URL used in invite links,

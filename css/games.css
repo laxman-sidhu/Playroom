@@ -364,3 +364,34 @@
   background: var(--card); box-shadow: var(--shadow);
   font-size: 1.1rem; cursor: pointer;
 }
+
+/* ── Update 2: player status, remove button, Funniest Answer ── */
+.status-strip { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.status-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px 4px 4px;
+  border-radius: 999px; font-weight: 700; font-size: .85rem;
+  background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow);
+}
+.status-chip b { font-weight: 900; }
+.status-chip.done { background: var(--ok-tint); border-color: rgba(22, 163, 74, .4); }
+.status-chip.done b { color: var(--green); }
+.status-chip.waiting { background: rgba(249, 115, 22, .1); border-color: rgba(249, 115, 22, .5); }
+.status-chip.waiting b { color: var(--orange); }
+.kick-btn {
+  width: 24px; height: 24px; flex: 0 0 auto; display: inline-grid; place-items: center;
+  border: 0; border-radius: 50%; cursor: pointer;
+  background: var(--err-bg); color: var(--err-ink); font-size: .75rem; font-weight: 900;
+}
+.player-card .kick-btn { margin-left: auto; width: 30px; height: 30px; }
+
+.target-pill { display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px 4px 4px; border-radius: 999px; background: var(--soft); font-weight: 800; }
+.vote-head { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.vote-head p { margin: 0; }
+.answer-vote {
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+  border: 2px solid transparent; transition: transform .15s, border-color .2s, box-shadow .2s;
+}
+.answer-vote:hover { transform: translateY(-2px); }
+.answer-vote.selected { border-color: var(--accent); background: var(--card); box-shadow: 0 0 0 4px rgba(14, 165, 233, .15), var(--glow); }
+.answer-vote.own { opacity: .55; cursor: not-allowed; transform: none; }
+.vote-count { margin-left: auto; font-weight: 900; color: var(--ink); }

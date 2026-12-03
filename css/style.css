@@ -541,3 +541,76 @@ dialog.modal::backdrop { background: rgba(20, 10, 40, .5); backdrop-filter: blur
 }
 .game-card:hover .game-thumb .thumb-chip { transform: none; }
 .game-body h3 { margin-top: 2px; }
+
+/* ── Update 2: full-screen hero, category filter, carousel, footer, emoji input ── */
+body { overflow-x: hidden; }
+
+.hero-full {
+  position: relative; overflow: hidden;
+  width: 100vw; margin-left: calc(50% - 50vw); margin-top: -26px;
+  min-height: calc(100vh - 64px); min-height: calc(100svh - 64px);
+  display: flex; flex-direction: column; justify-content: center;
+  padding: 48px max(20px, calc((100vw - 1180px) / 2 + 20px)) 80px;
+  background:
+    radial-gradient(900px 600px at 85% 15%, rgba(236, 72, 153, .14), transparent 60%),
+    radial-gradient(800px 600px at 8% 85%, rgba(124, 58, 237, .16), transparent 60%),
+    radial-gradient(700px 500px at 50% 0%, rgba(249, 115, 22, .10), transparent 60%);
+  border-bottom: 1px solid var(--line);
+}
+.hero-bg { position: absolute; inset: 0; pointer-events: none; }
+.blob { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .5; animation: blob-drift 16s ease-in-out infinite alternate; }
+.blob.b1 { width: 380px; height: 380px; background: #c084fc; top: -90px; left: -70px; }
+.blob.b2 { width: 320px; height: 320px; background: #fb923c; bottom: -70px; right: 10%; animation-duration: 19s; }
+.blob.b3 { width: 260px; height: 260px; background: #f472b6; top: 28%; right: -70px; animation-duration: 23s; }
+[data-theme="midnight"] .blob { opacity: .32; }
+@keyframes blob-drift { from { transform: translate(0, 0) scale(1); } to { transform: translate(40px, 30px) scale(1.12); } }
+
+.hero-inner {
+  position: relative; z-index: 1; width: 100%; max-width: 1140px; margin: 0 auto;
+  display: grid; grid-template-columns: 1.1fr .9fr; align-items: center; gap: 40px;
+}
+.hero-full h1 { font-size: clamp(2.6rem, 6.2vw, 4.6rem); line-height: 1.02; margin-bottom: 18px; }
+.hero-full .lead { font-size: 1.2rem; max-width: 34em; }
+.hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin: 26px 0 18px; }
+.hero-facts { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.hero-facts li {
+  padding: 6px 12px; border-radius: 999px; font-weight: 700; font-size: .86rem;
+  background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow);
+}
+.scroll-cue {
+  position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 1;
+  display: grid; justify-items: center; gap: 2px;
+  border: 0; background: none; color: var(--muted); font: inherit; font-weight: 700; font-size: .85rem; cursor: pointer;
+}
+.scroll-cue span { font-size: 1.3rem; animation: cue-bob 1.6s ease-in-out infinite; }
+@keyframes cue-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
+
+.home-games .section-head { margin-bottom: 4px; }
+.home-cats { grid-template-columns: repeat(5, 1fr); margin: 14px 0 4px; }
+button.cat-card { font: inherit; color: var(--ink); cursor: pointer; }
+.cat-card[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: linear-gradient(180deg, var(--card), var(--soft));
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, .18), var(--shadow);
+}
+
+.carousel {
+  position: relative; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+  margin: 8px -20px 0; padding: 16px 20px 28px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 40px, #000 calc(100% - 40px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 40px, #000 calc(100% - 40px), transparent 100%);
+}
+.carousel::-webkit-scrollbar { display: none; }
+.carousel-track { display: flex; gap: 20px; width: max-content; }
+.carousel.is-static .carousel-track { margin: 0 auto; }
+.carousel-dup { display: contents; }
+.carousel .game-card { width: 290px; flex: 0 0 auto; }
+
+.footer-links { gap: 14px 34px; }
+
+.emoji-custom { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.emoji-custom span { font-size: .88rem; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.emoji-custom input { flex: 1; min-width: 0; font-size: 1.2rem; padding: 8px 12px; }
+.form-hint { min-height: 1em; margin: 6px 0 0; }
+.form-hint.bad { color: var(--red); font-weight: 700; }
+.profile-form .center { text-align: center; }

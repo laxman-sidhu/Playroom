@@ -21,8 +21,10 @@ let runner = null;         // current GameRunner
 let offRoom = null;        // unsubscribe from session events
 let currentView = null;    // 'lobby' | 'game' | 'ended'
 let lastCleanup = null;    // result of the host's cleanup request
+let carouselStop = null;   // stops the home carousel animation
 const lobbyKeys = {};
 const catCache = {};
+const catError = {};
 const catLoading = new Set();
 
 function bindRetry(fn) { main().querySelector('[data-retry]')?.addEventListener('click', fn); }
@@ -33,6 +35,7 @@ function bindRetry(fn) { main().querySelector('[data-retry]')?.addEventListener(
 const photo = id => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=800&h=500&q=70`;
 const IMAGES = {
   'most-likely': photo('photo-1517457373958-b7bdd4587205'),
+  'funny-answer': photo('photo-1543807535-eceef0bc6599'),
   'wheel': photo('photo-1741286558037-c45175d5f7d7'),
   'movie-battle': photo('photo-1738708387940-ff9b5f673c29'),
   'truth-dare': photo('flagged/photo-1569660987730-3323d8d01e1b'),
@@ -79,38 +82,92 @@ const heroArt = () => `
       </div>`).join('')}</div>
   </div>`;
 
+// ── Home carousel ───────────────────────────────────────────
+function carouselHTML(list) {
+  if (!list.length) return '<p class="muted center">No games in this category yet.</p>';
+  const loop = list.length >= 3;
+  const cards = list.map(gameCard).join('');
+  return `
+    <div class="carousel ${loop ? 'is-loop' : 'is-static'}" data-carousel>
+      <div class="carousel-track">${cards}${loop ? `<div class="carousel-dup" inert aria-hidden="true">${cards}</div>` : ''}</div>
+    </div>`;
+}
+
+// Slow right-to-left drift. Pauses while the visitor hovers, touches, scrolls or tabs into it.
+function startCarousel(el) {
+  carouselStop?.();
+  carouselStop = null;
+  if (!el || !el.classList.contains('is-loop') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const first = el.querySelector('.carousel-track > .game-card');
+  const dup = el.querySelector('.carousel-dup > .game-card');
+  if (!first || !dup) return;
+  const speed = 38; // pixels per second
+  let pos = el.scrollLeft, paused = false, resumeTimer = null, last = performance.now(), raf = 0;
+  const frame = now => {
+    const dt = Math.min(64, now - last);
+    last = now;
+    if (!paused && !document.hidden) {
+      const loopAt = dup.offsetLeft - first.offsetLeft;
+      pos += (speed * dt) / 1000;
+      if (loopAt > 0 && pos >= loopAt) pos -= loopAt;
+      el.scrollLeft = pos;
+    }
+    raf = requestAnimationFrame(frame);
+  };
+  const pause = () => { paused = true; clearTimeout(resumeTimer); };
+  const resume = (ms = 2500) => {
+    clearTimeout(resumeTimer);
+    resumeTimer = setTimeout(() => { pos = el.scrollLeft; paused = false; }, ms);
+  };
+  const handlers = [
+    ['pointerenter', e => { if (e.pointerType === 'mouse') pause(); }],
+    ['pointerleave', e => { if (e.pointerType === 'mouse') resume(300); }],
+    ['touchstart', pause],
+    ['touchend', () => resume()],
+    ['wheel', () => { pause(); resume(); }],
+    ['focusin', pause],
+    ['focusout', () => resume(300)]
+  ];
+  handlers.forEach(([ev, fn]) => el.addEventListener(ev, fn, { passive: true }));
+  raf = requestAnimationFrame(frame);
+  carouselStop = () => {
+    cancelAnimationFrame(raf);
+    clearTimeout(resumeTimer);
+    handlers.forEach(([ev, fn]) => el.removeEventListener(ev, fn));
+  };
+}
+
 function renderHome() {
-  const featured = GAMES.filter(g => g.featured);
+  const cats = [{ id: '', emoji: '✨', text: 'Every game' }, ...GAME_CATEGORIES];
   main().innerHTML = `
-    <section class="hero">
-      <div class="hero-text">
-        <span class="eyebrow">🎉 Free multiplayer party games</span>
-        <h1>Your friends. <span class="grad">Your chaos.</span> Your game.</h1>
-        <p class="lead">Bring your friends together for ridiculous questions, unexpected challenges, and unforgettable game nights.</p>
-        <div class="row wrap">
-          <a class="btn btn-primary btn-lg" href="#/games">Explore Games</a>
-          <a class="btn btn-accent btn-lg" href="#/create">Create Room</a>
-          <a class="btn btn-ghost btn-lg" href="#/join">Join Room</a>
+    <section class="hero-full">
+      <div class="hero-bg" aria-hidden="true"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i></div>
+      <div class="hero-inner">
+        <div class="hero-text">
+          <span class="eyebrow">🎉 Free multiplayer party games</span>
+          <h1>Your friends.<br><span class="grad">Your chaos.</span><br>Your game.</h1>
+          <p class="lead">Bring your friends together for ridiculous questions, unexpected challenges, and unforgettable game nights.</p>
+          <div class="hero-cta">
+            <button type="button" class="btn btn-primary btn-lg" data-scroll-games>Explore Games</button>
+            <a class="btn btn-accent btn-lg" href="#/create">Create Room</a>
+            <a class="btn btn-ghost btn-lg" href="#/join">Join Room</a>
+          </div>
+          <ul class="hero-facts"><li>🎮 ${GAMES.length} games</li><li>🙅 No sign-up</li><li>📱 Works on phones</li></ul>
         </div>
-        <p class="tiny muted">No sign-up · works on phones · ${GAMES.length} games</p>
+        <div class="hero-art" aria-hidden="true">${heroArt()}</div>
       </div>
-      <div class="hero-art" aria-hidden="true">${heroArt()}</div>
+      <button type="button" class="scroll-cue" data-scroll-games>Scroll<span aria-hidden="true">↓</span></button>
     </section>
 
-    <section class="section">
-      <div class="section-head"><h2>Featured games</h2><a href="#/games">See all →</a></div>
-      <div class="game-grid featured">${featured.map(gameCard).join('')}</div>
-    </section>
-
-    <section class="section">
-      <h2>Game categories</h2>
-      <div class="cat-grid">${GAME_CATEGORIES.map(c =>
-        `<a class="cat-card" href="#/games/${c.id}"><span>${c.emoji}</span><strong>${c.id}</strong><small>${c.text}</small></a>`).join('')}</div>
-    </section>
-
-    <section class="section">
-      <h2>All games</h2>
-      <div class="game-grid">${GAMES.map(gameCard).join('')}</div>
+    <section class="section home-games" data-home-games>
+      <div class="section-head"><h2>Game categories</h2><a href="#/games">See all →</a></div>
+      <div class="cat-grid home-cats" role="group" aria-label="Filter games by category">
+        ${cats.map(c => `
+          <button type="button" class="cat-card" data-filter="${c.id}" aria-pressed="${c.id === ''}">
+            <span>${c.emoji}</span><strong>${c.id || 'All'}</strong><small>${c.text}</small>
+          </button>`).join('')}
+      </div>
+      <div data-carousel-box></div>
     </section>
 
     <section class="section">
@@ -123,6 +180,24 @@ function renderHome() {
       <p>Playroom is a free party-game website for friends, whether you're on a couch together or on a video call. No accounts, no ads and no downloads. Just a room code and a lot of chaos.</p>
       <a class="btn btn-ghost" href="#/about">Privacy and how it works</a>
     </section>`;
+
+  const box = $('[data-carousel-box]');
+  const show = cat => {
+    box.innerHTML = carouselHTML(cat ? GAMES.filter(g => g.category === cat) : GAMES);
+    startCarousel(box.querySelector('[data-carousel]'));
+  };
+  show('');
+
+  main().querySelector('.home-cats').addEventListener('click', e => {
+    const b = e.target.closest('[data-filter]');
+    if (!b) return;
+    main().querySelectorAll('.home-cats [data-filter]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    show(b.dataset.filter);
+  });
+  main().querySelectorAll('[data-scroll-games]').forEach(b =>
+    b.addEventListener('click', () => $('[data-home-games]')?.scrollIntoView({ behavior: 'smooth', block: 'start' })));
+
+  onLeave(() => { carouselStop?.(); carouselStop = null; });
 }
 
 function renderGames(cat) {
@@ -151,8 +226,10 @@ function renderHow() {
       <h2>Good to know</h2>
       <ul class="tips card">
         <li>👑 Only the host can change settings, start the game, move to the next round or end the room.</li>
+        <li>⏩ Each round moves on by itself as soon as the last player answers. You can see who's done and who's still thinking.</li>
+        <li>🚪 If someone is taking too long or lost their connection, the host can remove them. They can rejoin with the code.</li>
         <li>📶 Lost connection? Just reopen the link and you'll slot back in. If the host disappears for a while, another player becomes host automatically.</li>
-        <li>📷 Photos are optional. Emoji avatars work everywhere.</li>
+        <li>📷 Photos are optional. Emoji avatars work everywhere, and you can use any emoji you like.</li>
         <li>🔊 Timed rounds tick during the last five seconds. Tap the speaker button in a game to mute.</li>
         <li>😂 Tap the reaction buttons any time. Keep it playful and kind, so everyone is in on the joke.</li>
       </ul>
@@ -389,7 +466,7 @@ function onRoomEvent(type, data, s) {
 
 async function handleRemoved(code) {
   await teardownRoom();
-  main().innerHTML = errorHTML('You were removed from this room, usually because you were offline for a while. You can rejoin with the same code.', {
+  main().innerHTML = errorHTML('The host removed you from this room, or you were offline for a while. You can rejoin with the same code.', {
     title: 'You left the room', retryLabel: 'Rejoin'
   });
   bindRetry(() => go(`/join/${code}`));
@@ -480,22 +557,30 @@ function renderLobby() {
   const list = s.playerList();
   const active = s.activePlayers();
   const sheet = mod.categorySheet;
-  if (sheet && !catCache[sheet] && !catLoading.has(sheet)) loadCategories(sheet);
+  if (sheet && !catCache[sheet] && !catError[sheet] && !catLoading.has(sheet)) loadCategories(sheet);
 
   setPart('[data-invite-box]', s.code, inviteHTML(s.code));
   setPart('[data-pcount]', `${active.length}/${max}`, `Players <span class="muted">(${active.length}/${max})</span>`);
   setPart('[data-players-box]',
-    JSON.stringify([s.info.hostId, list.map(p => [p.id, p.nickname, p.avatar, p.isReady, p.connected])]),
-    list.map(p => playerCard(p, { hostId: s.info.hostId, meId: s.uid })).join(''));
+    JSON.stringify([s.info.hostId, s.uid, list.map(p => [p.id, p.nickname, p.avatar, p.isReady, p.connected])]),
+    list.map(p => playerCard(p, {
+      hostId: s.info.hostId,
+      meId: s.uid,
+      right: s.isHost && p.id !== s.uid
+        ? `<button class="kick-btn" data-kick="${esc(p.id)}" title="Remove from room" aria-label="Remove ${esc(p.nickname)}">✕</button>` : ''
+    })).join(''));
   setPart('[data-me-box]', `${s.isHost}|${!!s.me?.isReady}`, meActionsHTML(s));
-  setPart('[data-settings-box]', JSON.stringify([s.info.gameId, s.isHost, s.settings, sheet ? catCache[sheet] || null : null]), settingsHTML(s, mod));
+  setPart('[data-settings-box]',
+    JSON.stringify([s.info.gameId, s.isHost, s.settings, sheet ? catCache[sheet] || null : null, sheet ? catError[sheet] || null : null]),
+    settingsHTML(s, mod));
   setPart('[data-start-box]', JSON.stringify([s.isHost, s.info.gameId, active.map(p => [p.id, p.isReady])]), startHTML(s, mod));
 }
 
-async function loadCategories(sheet) {
+async function loadCategories(sheet, refresh = false) {
   catLoading.add(sheet);
-  try { catCache[sheet] = categoriesOf((await loadSheet(sheet)).rows); }
-  catch { catCache[sheet] = []; }
+  delete catError[sheet];
+  try { catCache[sheet] = categoriesOf((await loadSheet(sheet, { refresh })).rows); }
+  catch (e) { delete catCache[sheet]; catError[sheet] = friendlyError(e); }
   catLoading.delete(sheet);
   if (currentView === 'lobby' && session) renderLobby();
 }
@@ -545,12 +630,23 @@ function optionText(o, v) {
   return (o.choices || []).find(([val]) => String(val) === String(v))?.[1] ?? String(v);
 }
 
+function categoriesField(mod, selected) {
+  const sheet = mod.categorySheet;
+  const cats = catCache[sheet];
+  const err = catError[sheet];
+  let inner;
+  if (err) inner = `<p class="tiny muted">Couldn't load categories: ${esc(err)} <button type="button" class="btn btn-ghost btn-sm" data-cat-retry>Retry</button></p>`;
+  else if (!cats) inner = '<p class="tiny muted">Loading categories…</p>';
+  else if (!cats.length) inner = "<p class=\"tiny muted\">This game's sheet tab has no values in its Category column, so every question is used.</p>";
+  else inner = `<div class="chip-row">${cats.map(c => `<button type="button" class="chip-toggle" aria-pressed="${selected.includes(c)}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>`;
+  return `<fieldset class="field"><legend>Categories <span class="tiny muted">(none selected = all)</span></legend>${inner}</fieldset>`;
+}
+
 function settingsHTML(s, mod) {
   const set = s.settings || {};
   const opts = { ...optionDefaults(mod), ...(set.gameOptions || {}) };
   const rounds = set.totalRounds || mod.defaultRounds || 10;
   const selected = set.categories || [];
-  const cats = mod.categorySheet ? catCache[mod.categorySheet] : null;
 
   if (!s.isHost) {
     return `
@@ -574,11 +670,7 @@ function settingsHTML(s, mod) {
     </div>
     <p class="tiny muted">${esc(mod.short)}</p>
     <label class="field"><span>Rounds</span><input type="number" min="1" max="${L.maxRounds}" value="${rounds}" data-set="rounds"></label>
-    ${mod.categorySheet ? `
-      <fieldset class="field"><legend>Categories <span class="tiny muted">(none selected = all)</span></legend>
-        ${cats ? `<div class="chip-row">${cats.map(c => `<button type="button" class="chip-toggle" aria-pressed="${selected.includes(c)}" data-cat="${esc(c)}">${esc(c)}</button>`).join('') || '<span class="tiny muted">No categories found.</span>'}</div>`
-          : '<p class="tiny muted">Loading categories…</p>'}
-      </fieldset>` : ''}
+    ${mod.categorySheet ? categoriesField(mod, selected) : ''}
     ${(mod.options || []).map(o => optionField(o, opts[o.key])).join('')}
     <fieldset class="field"><legend>Modes</legend>
       <label class="check"><input type="checkbox" data-mode="chaos" ${set.modes?.chaos ? 'checked' : ''}> 🌀 Chaos Mode <span class="tiny muted">surprise double-point rounds</span></label>
@@ -604,7 +696,7 @@ function startHTML(s, mod) {
 function bindRoom(el) {
   el.addEventListener('click', async e => {
     const b = e.target.closest('button');
-    if (!b || !session) return;
+    if (!b || !session || b.closest('[data-game]')) return;   // game screen buttons are handled by the game engine
     const s = session;
     try {
       if (b.matches('[data-copy-link]')) {
@@ -621,12 +713,20 @@ function bindRoom(el) {
         await s.setReady(!s.me?.isReady);
       } else if (b.matches('[data-edit-profile]')) {
         editProfile();
+      } else if (b.matches('[data-kick]')) {
+        const id = b.dataset.kick;
+        const name = s.name(id);
+        const ok = await confirmDialog({ title: `Remove ${name}?`, body: `${name} will be removed from the room and can rejoin with the code.`, ok: 'Remove', danger: true });
+        if (ok) { await db.remove(s.path(`players/${id}`)); toast(`${name} was removed.`); }
       } else if (b.matches('[data-start]')) {
         b.disabled = true;
         b.textContent = 'Starting…';
         await startGame(s);
       } else if (b.matches('[data-end-room]')) {
         await endRoomFlow();
+      } else if (b.matches('[data-cat-retry]')) {
+        const sheet = getGame(s.info.gameId).categorySheet;
+        if (sheet) loadCategories(sheet, true);
       } else if (b.matches('[data-set="random"]')) {
         const g = pick(GAMES.filter(x => x.id !== s.info.gameId));
         await s.setGame(g.id);
@@ -645,7 +745,7 @@ function bindRoom(el) {
 
   el.addEventListener('change', async e => {
     const t = e.target;
-    if (!session) return;
+    if (!session || t.closest('[data-game]')) return;
     const s = session;
     try {
       if (t.matches('[data-set="game"]')) {
@@ -731,7 +831,7 @@ async function endRoomFlow() {
 const CLEANUP_TEXT = {
   pending: "Photo deletion has been requested. If it can't finish right away, it's retried automatically (target: within 24 hours).",
   done: 'Photo deletion was confirmed.',
-  failed: "Photo deletion is being retried automatically.",
+  failed: 'Photo deletion is being retried automatically.',
   none: ''
 };
 
