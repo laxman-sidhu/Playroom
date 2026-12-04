@@ -1,8 +1,21 @@
 // Small in-room chat shown on every game screen.
 // Messages live at rooms/<CODE>/chat (members only); only the newest 40 are loaded.
+// New messages also float up the screen (like reactions) while the panel is closed.
 import { db } from './database.js';
 import { esc, rateLimiter, friendlyError } from './utils.js';
 import { avatarHTML, toast } from './ui.js';
+
+function floatMessage(session, m) {
+  const fx = document.getElementById('fx');
+  if (!fx) return;
+  const el = document.createElement('div');
+  el.className = 'float-chat';
+  const text = m.t.length > 80 ? m.t.slice(0, 79) + '…' : m.t;
+  el.innerHTML = `${avatarHTML(session.player(m.u), 'sm')}<span><b>${esc(session.name(m.u))}</b> ${esc(text)}</span>`;
+  el.style.left = `${12 + Math.random() * Math.max(0, window.innerWidth - 360)}px`;
+  fx.append(el);
+  setTimeout(() => el.remove(), 5000);
+}
 
 export function mountChat(session, host = document.body) {
   const wrap = document.createElement('div');
@@ -24,7 +37,7 @@ export function mountChat(session, host = document.body) {
   const badge = wrap.querySelector('.chat-badge');
   const form = wrap.querySelector('[data-chat-form]');
   const canSend = rateLimiter(1000);
-  let msgs = [], lastRead = null, ready = false;
+  let msgs = [], lastRead = null, lastFloat = null, ready = false;
 
   const setBadge = () => {
     const n = msgs.filter(([k, m]) => (!lastRead || k > lastRead) && m.u !== session.uid).length;
@@ -49,7 +62,12 @@ export function mountChat(session, host = document.body) {
       .filter(([, m]) => m && typeof m.t === 'string')
       .sort((a, b) => (a[0] < b[0] ? -1 : 1));
     const newest = msgs.length ? msgs[msgs.length - 1][0] : null;
-    if (!ready) lastRead = newest;          // history isn't "unread"
+    if (!ready) { lastRead = newest; lastFloat = newest; }   // history isn't "new"
+    else {
+      const fresh = msgs.filter(([k, m]) => (!lastFloat || k > lastFloat) && m.u !== session.uid);
+      if (panel.hidden) fresh.slice(-3).forEach(([, m]) => floatMessage(session, m));
+      if (newest) lastFloat = newest;
+    }
     if (!panel.hidden) lastRead = newest;
     render();
     ready = true;

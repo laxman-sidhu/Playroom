@@ -222,3 +222,11 @@
   .td-options { grid-template-columns: 1fr; }
   .camera-modal .modal-actions .btn { flex: 1 1 auto; }
 }
+
+/* ── Update 6: phones ── */
+@media (max-width: 640px) {
+  .float-chat { bottom: 84px; font-size: .84rem; }
+  .clue-board { padding: 12px; }
+  .clue-board li { flex-wrap: wrap; }
+  .clue-text { flex-basis: 100%; padding-left: 42px; }
+}

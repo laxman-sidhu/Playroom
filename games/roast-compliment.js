@@ -34,7 +34,7 @@ export default {
   progressLabel: 'written',
   options: [
     { key: 'mode', label: 'Type', type: 'select', default: 'mix', choices: [['mix', '🎲 Mix'], ['roast', '🔥 Roasts only'], ['compliment', '💖 Compliments only']] },
-    { key: 'custom', label: 'Custom prompts', type: 'textarea', default: '', placeholder: 'One per line. Use {player} for the hot-seat name.' },
+    
     { key: 'timer', label: 'Writing time', type: 'select', default: 60, choices: [[0, 'No timer'], [45, '45 seconds'], [60, '60 seconds'], [90, '90 seconds']] }
   ],
   timer: ctx => Number(ctx.options.timer) || 0,
@@ -43,12 +43,8 @@ export default {
     const target = ctx.turnPlayer();
     if (!target) return null;
     const type = ctx.options.mode === 'mix' ? pick(['roast', 'compliment']) : ctx.options.mode;
-    const custom = splitList(ctx.options.custom).map(t => t.slice(0, 200));
-    let prompt = custom.length && randInt(100) < 40 ? pick(custom) : null;
-    if (!prompt) {
-      const r = ctx.draw('roastCompliment', { filter: x => (x.type || '').toLowerCase() === type });
-      prompt = r?.prompt || pick(custom) || FALLBACK[type];
-    }
+    const r = ctx.draw('roastCompliment', { filter: x => (x.type || '').toLowerCase() === type });
+    const prompt = r?.prompt || FALLBACK[type];
     return { turn: target, data: { type, prompt: prompt.replace(/\{player\}/gi, ctx.name(target)) } };
   },
 

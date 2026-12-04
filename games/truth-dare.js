@@ -1,7 +1,7 @@
 // Truth or Dare: the player on the spot picks Truth or Dare, then everyone else votes
-// on what they get: one of three random prompts, or "write our own".
-// Any number of players can write a custom prompt; if custom wins, one is picked at random.
-import { esc, pick, shuffle, splitList } from '../js/utils.js';
+// on what they get: one of three random prompts from the sheet, or "write our own".
+// If "write our own" wins, every custom prompt is shown and the player answers them all.
+import { esc, pick } from '../js/utils.js';
 import { countdown } from '../js/ui.js';
 
 const FALLBACK = {
@@ -33,8 +33,8 @@ export default {
   rules: [
     'On your turn, pick Truth, Dare or Surprise me.',
     'Everyone else sees three options from the deck plus "Write our own", and votes. Most votes wins; ties are settled randomly.',
-    'Anyone who picks "Write our own" types their own prompt. If that option wins, one custom prompt is picked at random.',
-    'Answer or complete it for +1. Skipping is always allowed, though the host may apply the skip penalty.',
+    'Anyone who picks "Write our own" types their own prompt. If that option wins, you answer every custom prompt.',
+    'Answer or complete it for +1 (one point in total, however many prompts). Skipping is always allowed, though the host may apply the skip penalty.',
     "Keep it consensual: nothing unsafe, nothing that costs money someone hasn't agreed to, and nothing that embarrasses someone outside the game."
   ],
   content: ['truthDare'],
@@ -44,9 +44,7 @@ export default {
   options: [
     { key: 'intensity', label: 'Max intensity', type: 'select', default: 2, choices: [[1, '🌱 Mild'], [2, '🌶️ Spicy'], [3, '🔥 Wild']] },
     { key: 'voteTimer', label: 'Time to choose the prompt', type: 'select', default: 45, choices: [[0, 'No timer'], [30, '30 seconds'], [45, '45 seconds'], [60, '60 seconds']] },
-    { key: 'penalty', label: 'Skip penalty', type: 'select', default: 1, choices: [[0, 'No penalty'], [1, '−1 point'], [2, '−2 points']] },
-    { key: 'customTruths', label: 'Extra truths', type: 'textarea', default: '', placeholder: 'One per line. Use {player} for a random other player.' },
-    { key: 'customDares', label: 'Extra dares', type: 'textarea', default: '', placeholder: 'One per line. Use {player} for a random other player.' }
+    { key: 'penalty', label: 'Skip penalty', type: 'select', default: 1, choices: [[0, 'No penalty'], [1, '−1 point'], [2, '−2 points']] }
   ],
 
   makeRound(ctx) {
@@ -71,11 +69,10 @@ export default {
       ], ctx.myVote)}`;
   },
 
-  // Step 1: show three prompts of the chosen type and open voting.
+  // Step 1: three prompts of the chosen type, then everyone else votes.
   reveal(ctx) {
     const chose = ctx.votes[ctx.turn] || 'host';
     const type = chose === 'truth' || chose === 'dare' ? chose : pick(['truth', 'dare']);
-    const extra = shuffle(splitList(type === 'truth' ? ctx.options.customTruths : ctx.options.customDares).map(t => t.slice(0, 200)));
     const picks = [];
     for (let i = 0; i < 3; i++) {
       const row = ctx.draw('truthDare', {
@@ -84,8 +81,6 @@ export default {
       });
       if (row) picks.push(row.prompt);
     }
-    if (extra.length && picks.length) picks[picks.length - 1] = extra[0];   // mix in one of the host's extras
-    for (const t of extra) if (picks.length < 3 && !picks.includes(t)) picks.push(t);
     if (!picks.length) picks.push(FALLBACK[type]);
     const vt = Number(ctx.options.voteTimer) || 0;
     return {
@@ -108,7 +103,7 @@ export default {
     return !!s && s.every(x => x.done);
   },
 
-  // Step 2: count the votes and lock in the prompt.
+  // Step 2: count the votes and lock in the prompt(s).
   finalize(ctx) {
     const r = ctx.result || {};
     const options = r.options || [];
@@ -118,7 +113,8 @@ export default {
       if (id === ctx.turn || !isChoice(v)) continue;
       if (v.startsWith('c:')) {
         counts.custom = (counts.custom || 0) + 1;
-        customs.push(v.slice(2).trim().slice(0, 200));
+        const t = v.slice(2).trim().slice(0, 200);
+        if (t && !customs.some(x => x.toLowerCase() === t.toLowerCase())) customs.push(t);
       } else {
         counts[v] = (counts[v] || 0) + 1;
       }
@@ -130,13 +126,16 @@ export default {
       const max = Math.max(...Object.values(counts));
       chosen = pick(keys.filter(k => counts[k] === max));
     }
-    let prompt;
-    if (chosen === 'custom') prompt = fill(ctx, pick(customs.filter(Boolean)) || pick(options)?.t || FALLBACK[r.type]);
-    else prompt = (options.find(o => o.k === chosen) || options[0] || { t: FALLBACK[r.type] }).t;
+    let prompts;
+    if (chosen === 'custom' && customs.length) prompts = customs.map(t => fill(ctx, t));
+    else {
+      if (chosen === 'custom') chosen = pick(options)?.k || 'o0';
+      prompts = [(options.find(o => o.k === chosen) || options[0] || { t: FALLBACK[r.type] }).t];
+    }
     return {
-      result: { chosen, prompt, counts, voted: keys.length > 0 },
+      result: { chosen, prompts, counts, voted: keys.length > 0 },
       votesCast: Object.values(counts).reduce((a, b) => a + b, 0),
-      history: { emoji: r.type === 'truth' ? '🤔' : '😈', text: `${ctx.name(ctx.turn)}: ${prompt}` }
+      history: { emoji: r.type === 'truth' ? '🤔' : '😈', text: `${ctx.name(ctx.turn)}: ${prompts.join(' / ')}` }
     };
   },
 
@@ -152,7 +151,7 @@ export default {
           <p class="center muted">Your friends are choosing your ${what}… 😬</p>
           <div class="td-options">
             ${(r.options || []).map(o => `<div class="td-option locked"><p>${esc(o.t)}</p></div>`).join('')}
-            <div class="td-option locked custom"><p>✍️ Or one they write themselves</p></div>
+            <div class="td-option locked custom"><p>✍️ Or ones they write themselves</p></div>
           </div>`;
       }
       const mine = ctx.myVote;
@@ -169,16 +168,19 @@ export default {
           <textarea name="answer" maxlength="198" rows="2" required placeholder="${r.type === 'truth' ? 'Your question for them…' : 'Your dare for them…'}" aria-label="Your custom ${what}">${esc(myCustom)}</textarea>
           <button class="btn btn-primary">${myCustom ? 'Update' : 'Submit'}</button>
         </form>
-        ${myCustom ? '<p class="tiny muted center">✓ Yours is in. If "write our own" wins, one custom entry is picked at random.</p>' : ''}`;
+        ${myCustom ? '<p class="tiny muted center">✓ Yours is in. If "write our own" wins, every custom one is asked.</p>' : ''}`;
     }
 
+    const prompts = r.prompts || [];
     const pen = Number(ctx.options.penalty) || 0;
     const how = r.chosen === 'custom' ? '✍️ Written by the group' : r.voted ? '🗳️ Chosen by vote' : '🎲 Picked at random';
     return `
       ${ctx.kit.turn(ctx)}
       <div class="prompt-card ${r.type} pop">
         <span class="td-badge">${label}</span>
-        <h2 class="big-question">${esc(r.prompt)}</h2>
+        ${prompts.length > 1
+          ? `<p class="muted">Answer all ${prompts.length} of these:</p><ol class="td-prompts">${prompts.map(p => `<li>${esc(p)}</li>`).join('')}</ol>`
+          : `<h2 class="big-question">${esc(prompts[0] || '')}</h2>`}
         <p class="tiny muted">${how}</p>
       </div>
       ${ctx.kit.awardButtons(ctx, ctx.turn, [[1, '✅ Done (+1)', 'btn-success'], [-pen, `🐔 Skipped (${pen ? '−' + pen : '0'})`, 'btn-ghost']])}

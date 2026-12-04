@@ -35,7 +35,7 @@ export default {
   title: 'Wheel of Bad Decisions',
   emoji: '🎡',
   short: 'Spin the wheel, accept your fate. Pushups, confessions, chai for everyone.',
-  description: 'Take turns spinning a wheel of tasks. Use the preset wheels or build your own custom wheel of chaos.',
+  description: 'Take turns spinning a wheel of tasks. Pick categories in the lobby to shape the wheel.',
   category: 'Party',
   players: '2+',
   minPlayers: 2,
@@ -53,24 +53,18 @@ export default {
   defaultRounds: 8,
   progressLabel: 'spun',
   options: [
-    { key: 'source', label: 'Wheel', type: 'select', default: 'preset', choices: [['preset', 'Preset wheels (use categories)'], ['custom', 'My custom wheel'], ['mix', 'Mix preset + custom']] },
-    { key: 'custom', label: 'Custom tasks', type: 'textarea', default: '', placeholder: 'One task per line, e.g.\nSpeak in an accent for 2 rounds\nShow your most recent emoji', help: 'Used when the wheel is set to custom or mix.' },
+    
+    
     { key: 'penalty', label: 'Skip penalty', type: 'select', default: 1, choices: [[0, 'No penalty'], [1, '−1 point'], [2, '−2 points']] }
   ],
 
   makeRound(ctx) {
     const turn = ctx.turnPlayer();
-    const src = ctx.options.source;
-    const custom = src === 'preset' ? [] : shuffle(splitList(ctx.options.custom).map(t => t.slice(0, 120)));
     const segs = [];
-    const take = src === 'custom' ? 8 : src === 'mix' ? Math.min(4, custom.length) : 0;
-    custom.slice(0, take).forEach(t => segs.push({ t, w: 1, c: 'Custom' }));
-    if (src !== 'custom' || segs.length < 2) {
-      while (segs.length < 8) {
-        const row = ctx.draw('wheelTasks', { weight: x => +x.weight || 1 });
-        if (!row) break;
-        segs.push({ t: row.task, w: Math.max(0.1, +row.weight || 1), c: row.category });
-      }
+    while (segs.length < 8) {
+      const row = ctx.draw('wheelTasks', { weight: x => +x.weight || 1 });
+      if (!row) break;
+      segs.push({ t: row.task, w: Math.max(0.1, +row.weight || 1), c: row.category });
     }
     if (segs.length < 2) return null;
     return { turn, data: { segs: shuffle(segs) } };
