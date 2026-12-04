@@ -145,6 +145,19 @@
           }
         },
 
+        "chat": {
+          ".read": "auth !== null && root.child('rooms/' + $code + '/players/' + auth.uid).exists()",
+          ".write": "auth !== null && root.child('rooms/' + $code + '/roomInfo/hostId').val() === auth.uid && !newData.exists()",
+          "$msg": {
+            ".write": "auth !== null && !data.exists() && root.child('rooms/' + $code + '/players/' + auth.uid).exists() && root.child('rooms/' + $code + '/roomInfo/status').val() !== 'ended'",
+            ".validate": "newData.hasChildren(['u', 't', 'at']) && newData.child('u').val() === auth.uid && newData.child('at').val() === now",
+            "u": { ".validate": "newData.isString()" },
+            "t": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200" },
+            "at": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        },
+
         "cleanup": {
           ".read": "auth !== null && root.child('rooms/' + $code + '/players/' + auth.uid).exists()",
           ".write": "auth !== null && root.child('rooms/' + $code + '/roomInfo/hostId').val() === auth.uid",

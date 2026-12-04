@@ -22,7 +22,7 @@ export default {
   short: 'Guess movies from emoji, sneaky clues and rapid-fire questions.',
   description: 'A movie quiz showdown across Bollywood, Hollywood, South Indian and animated films. Fast fingers and big brains win.',
   category: 'Trivia',
-  players: '2–12',
+  players: '2+',
   minPlayers: 2,
   duration: '10–20 min',
   accent: '#3b82f6',

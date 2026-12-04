@@ -210,3 +210,15 @@
   .carousel .game-thumb { height: 165px; }
   .carousel .game-body { padding: 16px 16px 18px; }
 }
+
+/* ── Update 5: phones ── */
+@media (max-width: 640px) {
+  .home-games [data-carousel-box] { margin-top: 30px; }
+  .carousel .game-thumb { height: 175px; }
+  .carousel .game-body { padding: 18px 16px 20px; }
+  .chat { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .chat-fab { width: 50px; height: 50px; font-size: 1.3rem; }
+  .chat-panel { width: calc(100vw - 24px); height: 60vh; }
+  .td-options { grid-template-columns: 1fr; }
+  .camera-modal .modal-actions .btn { flex: 1 1 auto; }
+}

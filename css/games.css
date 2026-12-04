@@ -395,3 +395,48 @@
 .answer-vote.selected { border-color: var(--accent); background: var(--card); box-shadow: 0 0 0 4px rgba(14, 165, 233, .15), var(--glow); }
 .answer-vote.own { opacity: .55; cursor: not-allowed; transform: none; }
 .vote-count { margin-left: auto; font-weight: 900; color: var(--ink); }
+
+/* ── Update 5: chat ── */
+.chat {
+  position: fixed; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 70;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+}
+.chat-fab {
+  position: relative; width: 56px; height: 56px; border: 0; border-radius: 50%; cursor: pointer;
+  font-size: 1.5rem; color: #fff; background: linear-gradient(135deg, var(--primary), var(--pink));
+  box-shadow: var(--shadow-lg), var(--glow); transition: transform .15s;
+}
+.chat-fab:hover { transform: scale(1.06); }
+.chat-badge {
+  position: absolute; top: -4px; right: -4px; min-width: 22px; height: 22px; padding: 0 6px;
+  display: grid; place-items: center; border-radius: 999px; border: 2px solid var(--card);
+  background: var(--red); color: #fff; font-size: .72rem; font-weight: 900;
+}
+.chat-panel { width: min(340px, calc(100vw - 36px)); height: min(440px, 62vh); display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.chat-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.chat-close { width: 30px; height: 30px; border: 0; border-radius: 50%; background: var(--soft); color: var(--ink); cursor: pointer; }
+.chat-list { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.chat-msg { display: flex; align-items: flex-end; gap: 8px; max-width: 88%; }
+.chat-msg.me { align-self: flex-end; }
+.chat-bubble { min-width: 0; padding: 8px 12px; border-radius: 16px 16px 16px 4px; background: var(--soft); }
+.chat-msg.me .chat-bubble { border-radius: 16px 16px 4px 16px; background: var(--primary); color: #fff; }
+.chat-bubble b { display: block; font-size: .74rem; color: var(--muted); }
+.chat-bubble p { margin: 0; font-size: .92rem; overflow-wrap: anywhere; }
+.chat-form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--line); }
+.chat-form input { flex: 1; min-width: 0; padding: 10px 12px; }
+
+/* ── Update 5: Truth or Dare options ── */
+.td-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.td-option {
+  display: grid; align-content: center; min-height: 92px; padding: 16px;
+  border: 2px solid transparent; border-radius: 18px; background: var(--soft); color: var(--ink);
+  font: inherit; font-weight: 700; text-align: left; cursor: pointer;
+  transition: transform .15s, border-color .2s, box-shadow .2s;
+}
+.td-option p { margin: 0; }
+.td-option:hover { transform: translateY(-2px); }
+.td-option.selected { border-color: var(--accent); background: var(--card); box-shadow: 0 0 0 4px rgba(236, 72, 153, .15), var(--glow); }
+.td-option.custom { border: 2px dashed var(--line); background: transparent; justify-items: center; text-align: center; }
+.td-option.custom.selected { border-style: solid; border-color: var(--accent); }
+.td-option.locked { cursor: default; opacity: .85; transform: none; }
+.td-custom-form { max-width: 620px; }

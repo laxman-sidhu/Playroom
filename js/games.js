@@ -44,6 +44,7 @@ import roastCompliment from '../games/roast-compliment.js';
 import thisOrThat from '../games/this-or-that.js';
 import impostor from '../games/impostor.js';
 import funnyAnswer from '../games/funny-answer.js';
+import { mountChat } from './chat.js';
 
 const L = CONFIG.limits;
 
@@ -250,6 +251,7 @@ export class GameRunner {
     this.alive = true;
     const p = sub => this.s.path(sub);
     this.el.innerHTML = this.shellHTML();
+    this.chatOff = mountChat(this.s, document.body);
     this._click = e => this.handleClick(e);
     this._submit = e => this.handleSubmit(e);
     this.el.addEventListener('click', this._click);
@@ -271,6 +273,8 @@ export class GameRunner {
     this.subs = []; this.roundSubs = [];
     clearInterval(this.tick);
     this.stopTimer?.();
+    this.chatOff?.();
+    this.chatOff = null;
     for (const t of this.botTimers.values()) clearTimeout(t);
     this.botTimers.clear();
     this.el.removeEventListener('click', this._click);

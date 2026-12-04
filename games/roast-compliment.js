@@ -17,7 +17,7 @@ export default {
   short: 'One friend in the hot seat. Everyone else writes a playful roast... or a compliment.',
   description: 'Take turns in the hot seat while friends write roasts or compliments. Playful, never cruel... and anyone can skip the hot seat.',
   category: 'Party',
-  players: '3–12',
+  players: '3+',
   minPlayers: 3,
   duration: '10–25 min',
   accent: '#ef4444',

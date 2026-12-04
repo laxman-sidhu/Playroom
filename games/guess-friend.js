@@ -14,7 +14,7 @@ export default {
   short: 'Everyone shares secret facts. Then you guess who wrote each one.',
   description: 'How well do you really know each other? Answer a few prompts in secret, then try to match every answer to the right friend.',
   category: 'Deduction',
-  players: '3–12',
+  players: '3+',
   minPlayers: 3,
   duration: '10–25 min',
   accent: '#14b8a6',

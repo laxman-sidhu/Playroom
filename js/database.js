@@ -54,6 +54,14 @@ export const db = {
     try { await fb().dbMod.onDisconnect(ref(p)).cancel(); } catch { /* ignore */ }
   },
 
+  // Listen to the newest n children only (used by chat).
+  onLast(p, n, cb) {
+    const { query, orderByKey, limitToLast, onValue } = fb().dbMod;
+    return onValue(query(ref(p), orderByKey(), limitToLast(n)), s => cb(s.val()), e => console.warn('Listener error', p, e?.code));
+  },
+
+  async push(p, v) { return fb().dbMod.push(ref(p), v); },
+
   onConnected(cb) {
     return fb().dbMod.onValue(ref('.info/connected'), s => cb(s.val() === true));
   },

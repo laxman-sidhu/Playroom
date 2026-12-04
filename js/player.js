@@ -58,9 +58,10 @@ export function mountProfileForm(root, { title = 'How should your friends recogn
         ${photo.enabled ? `
           <p class="consent tiny">${esc(CONSENT)}</p>
           <div class="photo-actions">
-            <label class="btn btn-ghost btn-sm">📷 <span data-pick-label>Choose photo</span>
+            <label class="btn btn-ghost btn-sm">🖼️ <span data-pick-label>Choose photo</span>
               <input type="file" accept="image/jpeg,image/png,image/webp" data-file hidden>
             </label>
+            <button type="button" class="btn btn-ghost btn-sm" data-camera>📸 Take photo</button>
             <button type="button" class="btn btn-ghost btn-sm" data-remove hidden>Remove photo</button>
           </div>
           <p class="tiny muted" data-photo-msg></p>`
@@ -85,7 +86,7 @@ export function mountProfileForm(root, { title = 'How should your friends recogn
     q('[data-preview]').innerHTML = avatarHTML({ avatar }, 'xl');
     const has = !!state.preview;
     const rm = q('[data-remove]'); if (rm) rm.hidden = !has;
-    const lbl = q('[data-pick-label]'); if (lbl) lbl.textContent = has ? 'Change photo' : 'Choose photo';
+    const lbl = q('[data-pick-label]'); if (lbl) lbl.textContent = has ? 'Upload another' : 'Upload photo';
   }
 
   form.addEventListener('click', e => {
@@ -112,6 +113,21 @@ export function mountProfileForm(root, { title = 'How should your friends recogn
     emojiMsg('');
     state.emoji = e;
     form.querySelectorAll('.emoji-btn').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.emoji === e)));
+    refresh();
+  });
+
+  q('[data-camera]')?.addEventListener('click', async () => {
+    const shot = await takePhoto();
+    if (!shot) return;
+    setMsg('Preparing photo…');
+    try {
+      state.blob = await processPhoto(shot);
+      state.preview = await blobToDataURL(state.blob);
+      state.keep = null;
+      setMsg(`Ready · ${Math.round(state.blob.size / 1024)} KB, cropped to 400×400. Uploaded when you continue.`);
+    } catch (e) {
+      setMsg(e.message, true);
+    }
     refresh();
   });
 
@@ -171,4 +187,112 @@ export async function buildAvatar({ emoji, photoBlob, keepPhoto }, roomCode, uid
     toast(`${e.message} Using your emoji instead.`, 'warn', 5000);
     return { type: 'emoji', value: emoji };
   }
+}
+
+// Opens a live camera preview and resolves with a JPEG Blob, or null if cancelled.
+// Falls back to the phone's own camera picker when live camera access isn't available.
+export function takePhoto() {
+  return new Promise(resolve => {
+    if (!navigator.mediaDevices?.getUserMedia) { pickFromCamera().then(resolve); return; }
+
+    const d = document.createElement('dialog');
+    d.className = 'modal camera-modal';
+    d.innerHTML = `
+      <h3>Take a photo</h3>
+      <div class="camera-view">
+        <video playsinline autoplay muted></video>
+        <canvas hidden></canvas>
+        <p class="tiny" data-cam-msg>Starting camera…</p>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" data-cam-cancel>Cancel</button>
+        <button type="button" class="btn btn-ghost" data-cam-flip hidden>🔄 Switch</button>
+        <button type="button" class="btn btn-ghost" data-cam-retake hidden>Retake</button>
+        <button type="button" class="btn btn-primary" data-cam-shoot disabled>📸 Capture</button>
+        <button type="button" class="btn btn-primary" data-cam-use hidden>Use photo</button>
+      </div>`;
+    document.body.append(d);
+
+    const video = d.querySelector('video');
+    const canvas = d.querySelector('canvas');
+    const msg = d.querySelector('[data-cam-msg]');
+    const btn = s => d.querySelector(`[data-cam-${s}]`);
+    let stream = null, facing = 'user', shot = null, done = false, multiCam = false;
+
+    const stop = () => { stream?.getTracks().forEach(t => t.stop()); stream = null; };
+    const finish = val => {
+      if (done) return;
+      done = true;
+      stop();
+      if (d.open) d.close();
+      d.remove();
+      resolve(val);
+    };
+    const start = async () => {
+      stop();
+      btn('shoot').disabled = true;
+      msg.hidden = false;
+      msg.textContent = 'Starting camera…';
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: false });
+        video.srcObject = stream;
+        video.classList.toggle('mirror', facing === 'user');
+        msg.hidden = true;
+        btn('shoot').disabled = false;
+      } catch (e) {
+        msg.textContent = e.name === 'NotAllowedError'
+          ? 'Camera access was blocked. Allow it in your browser settings, or upload a photo instead.'
+          : "Couldn't start the camera. You can upload a photo instead.";
+      }
+    };
+
+    navigator.mediaDevices.enumerateDevices?.()
+      .then(list => { multiCam = list.filter(x => x.kind === 'videoinput').length > 1; btn('flip').hidden = !multiCam; })
+      .catch(() => {});
+
+    btn('cancel').onclick = () => finish(null);
+    btn('flip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; start(); };
+    btn('shoot').onclick = () => {
+      const w = video.videoWidth, h = video.videoHeight;
+      if (!w || !h) return;
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      if (facing === 'user') { ctx.translate(w, 0); ctx.scale(-1, 1); }   // keep the mirrored selfie view people expect
+      ctx.drawImage(video, 0, 0, w, h);
+      btn('use').disabled = true;
+      canvas.toBlob(b => { shot = b; btn('use').disabled = false; }, 'image/jpeg', 0.9);
+      video.hidden = true;
+      canvas.hidden = false;
+      btn('shoot').hidden = true;
+      btn('flip').hidden = true;
+      btn('retake').hidden = false;
+      btn('use').hidden = false;
+    };
+    btn('retake').onclick = () => {
+      shot = null;
+      video.hidden = false;
+      canvas.hidden = true;
+      btn('retake').hidden = true;
+      btn('use').hidden = true;
+      btn('shoot').hidden = false;
+      btn('flip').hidden = !multiCam;
+    };
+    btn('use').onclick = () => { if (shot) finish(shot); };
+    d.addEventListener('cancel', e => { e.preventDefault(); finish(null); });
+
+    d.showModal();
+    start();
+  });
+}
+
+function pickFromCamera() {
+  return new Promise(resolve => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.setAttribute('capture', 'user');
+    input.onchange = () => resolve(input.files[0] || null);
+    input.click();
+  });
 }

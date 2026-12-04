@@ -634,7 +634,7 @@ function renderLobby() {
   if (sheet && !catCache[sheet] && !catError[sheet] && !catLoading.has(sheet)) loadCategories(sheet);
 
   setPart('[data-invite-box]', s.code, inviteHTML(s.code));
-  setPart('[data-pcount]', `${active.length}/${max}`, `Players <span class="muted">(${active.length}/${max})</span>`);
+  setPart('[data-pcount]', String(active.length), `Players <span class="muted">(${active.length})</span>`);
   setPart('[data-players-box]',
     JSON.stringify([s.info.hostId, s.uid, list.map(p => [p.id, p.nickname, p.avatar, p.isReady, p.connected])]),
     list.map(p => playerCard(p, {

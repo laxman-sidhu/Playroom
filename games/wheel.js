@@ -37,7 +37,7 @@ export default {
   short: 'Spin the wheel, accept your fate. Pushups, confessions, chai for everyone.',
   description: 'Take turns spinning a wheel of tasks. Use the preset wheels or build your own custom wheel of chaos.',
   category: 'Party',
-  players: '2–12',
+  players: '2+',
   minPlayers: 2,
   duration: '10–30 min',
   accent: '#f97316',

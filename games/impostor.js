@@ -16,7 +16,7 @@ export default {
   short: 'Everyone knows the secret word… except the impostor. Find them!',
   description: 'Everyone gets the same secret word except the impostor. Give one clue each, then vote out the faker before they blend in.',
   category: 'Deduction',
-  players: '3–12',
+  players: '3+',
   minPlayers: 3,
   duration: '10–30 min',
   accent: '#16a34a',

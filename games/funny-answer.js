@@ -16,7 +16,7 @@ export default {
   short: 'Everyone answers the same question about a friend, then votes for the funniest answer.',
   description: 'A question about one of your friends appears. Everyone writes an answer in secret, then the group votes for the funniest one. Most votes wins.',
   category: 'Party',
-  players: '3–12',
+  players: '3+',
   minPlayers: 3,
   duration: '15–30 min',
   accent: '#0ea5e9',

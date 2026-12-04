@@ -746,3 +746,24 @@ main { padding-top: 32px; padding-bottom: 44px; }
 @media (min-width: 900px) {
   .carousel .game-thumb { height: 210px; }
 }
+
+/* ── Update 5: no focus ring around the page container ── */
+#main:focus, #main:focus-visible { outline: none; }
+
+/* ── Update 5: more room for the home game cards ── */
+.home-games [data-carousel-box] { margin-top: 46px; }
+.carousel .game-thumb { height: 200px; }
+.carousel .game-body { padding: 22px 22px 24px; gap: 12px; }
+@media (min-width: 900px) {
+  .carousel .game-thumb { height: 225px; }
+}
+
+/* ── Update 5: camera ── */
+.camera-modal { width: min(460px, 94vw); }
+.camera-view {
+  position: relative; aspect-ratio: 1; display: grid; place-items: center;
+  border-radius: 18px; overflow: hidden; background: #111;
+}
+.camera-view video, .camera-view canvas { width: 100%; height: 100%; object-fit: cover; }
+.camera-view video.mirror { transform: scaleX(-1); }
+.camera-view p { position: absolute; margin: 0; padding: 16px; color: #fff; text-align: center; }

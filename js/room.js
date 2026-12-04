@@ -40,7 +40,7 @@ export async function createRoom(gameId, settings = {}) {
   }
 
   const cleanSettings = {
-    maxPlayers: clamp(settings.maxPlayers || L.maxPlayers, L.minPlayers, L.maxPlayers),
+    
     totalRounds: clamp(settings.totalRounds || 10, 1, L.maxRounds),
     categories: settings.categories || [],
     gameOptions: settings.gameOptions || {}
@@ -91,14 +91,7 @@ export async function joinRoom(code, { nickname, avatar }) {
   if (existing) await db.update(p, base);
   else await db.set(p, { ...base, isReady: false, joinedAt: db.TS() });
 
-  // Capacity is checked here because database rules cannot count players.
-  const [players, settings] = await Promise.all([db.get(roomPath(code, 'players')), db.get(roomPath(code, 'settings'))]);
-  const max = settings?.maxPlayers || L.maxPlayers;
-  const order = Object.entries(players || {}).sort((a, b) => (a[1].joinedAt || 0) - (b[1].joinedAt || 0)).map(([id]) => id);
-  if (order.indexOf(uid) >= max) {
-    await db.remove(p).catch(() => {});
-    throw new Error(`This room is full (${max} players max).`);
-  }
+  
   lsSet('lastRoom', code);
   return new RoomSession(code, uid);
 }
@@ -270,7 +263,7 @@ export class RoomSession {
       'roomInfo/lastActivityAt': db.TS(),
       'cleanup/status': 'pending',
       'cleanup/requestedAt': db.TS(),
-      game: null, votes: null, reactions: null, secret: null, hostOnly: null, guesses: null
+      game: null, votes: null, reactions: null, secret: null, hostOnly: null, guesses: null, chat: null
     });
     return this.requestCleanup();
   }

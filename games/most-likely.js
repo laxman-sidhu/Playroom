@@ -42,15 +42,15 @@ export default {
   short: 'A question appears. Everyone votes for the friend who fits it best.',
   description: 'The classic friendship stress-test. Everyone votes at the same time, results are revealed together, and nobody is safe.',
   category: 'Voting',
-  players: '3–12',
-  minPlayers: 3,
+  players: '2+',
+  minPlayers: 2,
   duration: '10–25 min',
   accent: '#7c3aed',
   featured: true,
   rules: [
     'Everyone sees the same question, like "Who would get fired first?"',
     'Tap the friend who fits best. You can change your vote until the reveal.',
-    'You cannot vote for yourself unless the host turns that on.',
+    'You can vote for anyone, including yourself.',
     'Results appear for everyone at once. Voting with the crowd earns 1 point.'
   ],
   content: ['mostLikely'],
@@ -59,7 +59,7 @@ export default {
   progressLabel: 'voted',
   options: [
     { key: 'timer', label: 'Time per question', type: 'select', default: 0, choices: [[0, 'No timer'], [20, '20 seconds'], [30, '30 seconds'], [45, '45 seconds']] },
-    { key: 'allowSelf', label: 'Allow voting for yourself', type: 'toggle', default: false }
+    { key: 'allowSelf', label: 'Allow voting for yourself', type: 'toggle', default: true }
   ],
   timer: ctx => Number(ctx.options.timer) || 0,
 

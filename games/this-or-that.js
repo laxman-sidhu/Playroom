@@ -3,7 +3,8 @@ import { esc, pick } from '../js/utils.js';
 import { avatarHTML } from '../js/ui.js';
 
 function commentary(r) {
-  const { a, b, sideA, sideB } = r;
+  const { a, b } = r;
+  const sideA = r.sideA || [], sideB = r.sideB || [];
   const total = sideA.length + sideB.length;
   if (!total) return 'Nobody picked anything… indecisive group! 🤔';
   if (!sideA.length || !sideB.length) return 'Unanimous! This group is of one mind. 🤝';
@@ -20,7 +21,7 @@ export default {
   short: 'Two options, one choice. See where your friends stand... then argue about it.',
   description: 'Mountains or beaches? Chai or coffee? Everyone picks, the group split is revealed, and the debates begin.',
   category: 'Voting',
-  players: '2–12',
+  players: '2+',
   minPlayers: 2,
   duration: '5–15 min',
   accent: '#d97706',
